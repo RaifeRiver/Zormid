@@ -23,6 +23,21 @@ namespace zormid::util {
 		if (name.ends_with(".gif")) {
 			return "image/gif";
 		}
+		if (name.ends_with(".mp4")) {
+			return "video/mp4";
+		}
+		if (name.ends_with(".mov")) {
+			return "video/quicktime";
+		}
+		if (name.ends_with(".webm")) {
+			return "video/webm";
+		}
+		if (name.ends_with(".mkv")) {
+			return "video/x-matroska";
+		}
+		if (name.ends_with("avi")) {
+			return "video/x-msvideo";
+		}
 		return "text/plain";
 	}
 }

@@ -2,6 +2,55 @@ const LIST_BULLET = 0;
 const LIST_NUMBERED = 1;
 
 let fileTemplate = document.getElementById("file-template");
+let videoTemplate = document.getElementById("video-template");
+
+document.addEventListener("click", (event) => {
+    let startButton = event.target.closest(".markdown-video-start");
+    if (startButton) {
+        let video = startButton.parentElement.querySelector("video");
+        video.play().then(() => {
+            startButton.parentElement.querySelector(".markdown-video-controls").style.display = "flex";
+            startButton.remove();
+        }).catch((error) => {
+            console.error(`Failed to play video: ${error}`);
+        });
+    }
+    let playButton = event.target.closest(".markdown-video-play");
+    if (playButton) {
+        let video = playButton.parentElement.parentElement.querySelector("video");
+        if (!video.paused && !video.ended) {
+            video.pause();
+            playButton.innerHTML = "<i class=\"fa-solid fa-play\"></i>";
+        }
+        else {
+            video.play().then(() => {
+                playButton.innerHTML = "<i class=\"fa-solid fa-pause\"></i>";
+            }).catch((error) => {
+                console.error(`Failed to play video: ${error}`);
+            });
+        }
+    }
+    let fullscreenButton = event.target.closest(".markdown-video-fullscreen");
+    if (fullscreenButton) {
+        let container = fullscreenButton.parentElement.parentElement;
+        if (container === document.fullscreenElement) {
+            document.exitFullscreen().then(() => {
+                fullscreenButton.innerHTML = "<i class=\"fa-solid fa-expand\"></i>";
+                container.class = "markdown-video-container";
+            }).catch((error) => {
+                console.error(`Failed to exit fullscreen: ${error}`);
+            });
+        }
+        else {
+            container.requestFullscreen().then(() => {
+                fullscreenButton.innerHTML = "<i class=\"fa-solid fa-shrink\"></i>";
+                container.class = "markdown-video-container markdown-video-container-fullscreen";
+            }).catch((error) => {
+                console.error(`Failed to enter fullscreen: ${error}`);
+            });
+        }
+    }
+});
 
 function fetchFile(file) {
     let id = btoa(file);
@@ -14,7 +63,12 @@ function fetchFile(file) {
         }
         let mimeType = response.headers.get("Content-Type") || "unknown";
         if (mimeType.startsWith("image/")) {
-            loadingFile.outerHTML = `<img src="${URL.createObjectURL(await response.blob())}"/>`;
+            loadingFile.outerHTML = `<img src="${URL.createObjectURL(await response.blob())}">`;
+        }
+        else if (mimeType.startsWith("video/")) {
+            let videoElement = videoTemplate.content.cloneNode(true);
+            videoElement.querySelector("video").src = URL.createObjectURL(await response.blob());
+            loadingFile.replaceWith(videoElement);
         }
         else {
             let fileNode = fileTemplate.content.cloneNode(true);

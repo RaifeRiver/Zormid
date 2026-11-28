@@ -626,6 +626,12 @@ a {
     margin-bottom: 0;
 }
 
+.message-content video {
+    display: block;
+    max-width: 100%;
+    max-height: inherit;
+}
+
 #insert-input:hover {
     background-color: var(--theme-background-color);
 }
@@ -920,6 +926,65 @@ summary {
 
 #voice-channel-container {
     padding: 1vh 1vw;
+}
+
+.markdown-video-container {
+    position: relative;
+    width: 40vw;
+    max-height: 22.5vw;
+    display: flex;
+    justify-content: center;
+}
+
+.markdown-video-container-fullscreen {
+    width: 100vw !important;
+    max-height: 100vh !important;
+}
+
+.markdown-video-controls {
+    position: absolute;
+    bottom: 0;
+    height: 3vh;
+    width: 100%;
+    background-color: transparent;
+    transition: background-color 0.2s ease-in-out;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.markdown-video-controls:hover {
+    background-color: rgba(0, 0, 0, 0.3);
+}
+
+.markdown-video-controls * {
+    opacity: 0;
+    transition: opacity 0.2s ease-in-out;
+    background-color: transparent;
+}
+
+.markdown-video-controls:hover * {
+    opacity: 1;
+}
+
+.markdown-video-controls button {
+    border: none;
+    color: var(--theme-secondary-text-color);
+}
+
+.markdown-video-right-control {
+    margin-left: auto;
+}
+
+.markdown-video-start {
+    position: absolute;
+    align-self: center;
+    justify-self: center;
+    background-color: rgba(0, 0, 0, 0.5);
+    border: none;
+    aspect-ratio: 1/1;
+    color: var(--theme-secondary-text-color);
+    border-radius: 5px;
 }
 
 @media (orientation: portrait) {
