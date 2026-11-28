@@ -175,7 +175,23 @@ async function processPacket(packet) {
                     let channelType = view.getUint32(pos + 20, true);
                     let {text: channelName, bytes: channelSize} = readString(view, pos + 24);
                     pos += channelSize + 28;
-                    channels.push({channelID: channelID, channelType: channelType, channelName: channelName});
+                    let channel = {channelID: channelID, channelType: channelType, channelName: channelName};
+                    if (channelType === CHANNEL_TYPE_TEXT) {
+                        channel.messageCount = view.getUint32(pos, true);
+                        channel.lastMessage = view.getUint32(pos + 4, true);
+                        pos += 8;
+                    }
+                    else if (channelType === CHANNEL_TYPE_VOICE) {
+                        channel.activeUsers = [];
+                        let activeUserCount = view.getUint32(pos, true);
+                        pos += 4;
+                        for (let i = 0; i < activeUserCount; i++) {
+                            let userID = readID(view, pos, USER_ID_SIZE);
+                            pos += USER_ID_SIZE;
+                            channel.activeUsers.push(userID);
+                        }
+                    }
+                    channels.push(channel);
                 }
                 channelListRequestHandler(channels);
             }
@@ -211,6 +227,7 @@ async function processPacket(packet) {
                 let channel = {channelID: channelID, channelType: channelType, channelName: channelName, users: users};
                 if (channelType === CHANNEL_TYPE_TEXT) {
                     channel.messageCount = view.getUint32(pos, true);
+                    channel.lastMessage = view.getUint32(pos + 4, true);
                 }
                 else if (channelType === CHANNEL_TYPE_VOICE) {
                     channel.activeUsers = [];
@@ -634,5 +651,16 @@ export function leaveCall() {
     let buffer = new ArrayBuffer(4);
     let view = new DataView(buffer);
     view.setUint32(0, 0x14, true);
+    websocket.send(buffer);
+}
+
+export function markMessagesAsRead(channelID, messageIndex) {
+    let buffer = new ArrayBuffer(28);
+    let view = new DataView(buffer);
+    view.setUint32(0, 0x15, true);
+    for (let i = 0; i < 20; i++) {
+        view.setUint8(i + 4, channelID.charCodeAt(i));
+    }
+    view.setUint32(24, messageIndex, true);
     websocket.send(buffer);
 }

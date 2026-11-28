@@ -201,11 +201,13 @@ api.setUsernameRequestHandler((username, userID) => {
 api.setChannelListRequestHandler((channels) => {
     channelList.replaceChildren();
     let addChannelElement = document.importNode(addChannelTemplate.content, true);
+    addChannelElement.firstElementChild.dataset.unreadMessages = String(Number.MAX_SAFE_INTEGER)
     channelList.appendChild(addChannelElement);
     document.getElementById("add-channel").addEventListener("click", openAddChannelMenu);
     for (let channel of channels) {
         addChannel(channel);
     }
+    sortChannels();
     if (!stateSet) {
         stateSet = true;
         if (history.state) {
@@ -272,7 +274,13 @@ api.setChannelInfoHandler((info) => {
         manageElement.firstElementChild.dataset.id = base64.encodeURL(user.userID);
         userListManageUsersUsers.appendChild(manageElement);
     }
-    if (info.channelType === api.CHANNEL_TYPE_VOICE) {
+    if (info.channelType === api.CHANNEL_TYPE_TEXT) {
+        api.markMessagesAsRead(currentChannelID, info.messageCount);
+        let channelListEntry = channelList.querySelector(`[data-id=${base64.encodeURL(currentChannelID)}]`);
+        channelListEntry.textContent = info.channelName;
+        channelListEntry.dataset.unreadMessages = "0";
+    }
+    else if (info.channelType === api.CHANNEL_TYPE_VOICE) {
         voiceChannelUsers.replaceChildren();
         for (let activeUser of info.activeUsers) {
             let userElement = voiceChannelUserTemplate.content.cloneNode(true);
@@ -901,6 +909,7 @@ function setUserInfo(id, info) {
             status.style["background-color"] = `var(--theme-${info.status === 0 ? "offline" : "online"}-color)`;
         }
     }
+    sortFriends();
 }
 
 function addUserElement(id, element) {
@@ -924,7 +933,14 @@ function removeUserElement(id, element) {
 function addChannel(channel) {
     let channelElement = document.importNode(channelTemplate.content, true).firstElementChild;
     channelElement.textContent = channel.channelName;
-    if (channel.channelType === api.CHANNEL_TYPE_VOICE) {
+    if (channel.channelType === api.CHANNEL_TYPE_TEXT) {
+        if (channel.lastMessage < channel.messageCount) {
+            let unreadMessages = channel.messageCount - channel.lastMessage;
+            channelElement.innerHTML += ` <span class="channel-unread-icon">${unreadMessages}</span>`;
+            channelElement.dataset.unreadMessages = String(unreadMessages);
+        }
+    }
+    else if (channel.channelType === api.CHANNEL_TYPE_VOICE) {
         channelElement.innerHTML = `<i class="fa-solid fa-phone"></i> ${channelElement.innerHTML}`;
     }
     channelElement.addEventListener("click", () => changeChannel(channel.channelID));
@@ -993,6 +1009,46 @@ function leaveCall() {
     pendingICECandidates = {};
     voiceChannelUsers.querySelector(`[data-id=${base64.encodeURL(userID)}]`).remove();
     api.leaveCall();
+}
+
+function sortChannels() {
+    let fragment = document.createDocumentFragment();
+    let channels = Array.from(channelList.children);
+    channels.sort((a, b) => ((parseInt(b.dataset.unreadMessages) || 0) - (parseInt(a.dataset.unreadMessages || 0))) || a.textContent.trimStart().localeCompare(b.textContent.trimStart()));
+    for (let channel of channels) {
+        fragment.appendChild(channel);
+    }
+    channelList.appendChild(fragment);
+}
+
+function sortFriends() {
+    let fragment = document.createDocumentFragment();
+    let friends = Array.from(friendContainer.children);
+    friends.sort((a, b) => {
+        if (a.id === "add-friend") {
+            return -1;
+        }
+        else if (b.id === "add-friend") {
+            return 1;
+        }
+        if (a.id === "add-friend-separator") {
+            return -1;
+        }
+        else if (b.id === "add-friend-separator") {
+            return 1;
+        }
+        console.info(a);
+        let aOnline = a.querySelector(".friend-status").style["background-color"].contains("online");
+        let bOnline = b.querySelector(".friend-status").style["background-color"].contains("online");
+        if (aOnline !== bOnline) {
+            return aOnline ? -1 : 1;
+        }
+        return a.querySelector(".friend-username").textContent.localeCompare(b.querySelector(".friend-username").textContent);
+    });
+    for (let friend of friends) {
+        fragment.appendChild(friend);
+    }
+    friendContainer.appendChild(fragment);
 }
 
 messageInput.addEventListener("keydown", (event) => {

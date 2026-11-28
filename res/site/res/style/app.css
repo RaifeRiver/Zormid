@@ -1011,6 +1011,17 @@ summary {
     margin-right: 1vw;
 }
 
+.channel-unread-icon {
+    background-color: var(--theme-error-color);
+    border-radius: 10px;
+    min-width: 20px;
+    display: inline-flex;
+    height: 16px;
+    justify-content: center;
+    align-content: center;
+    vertical-align: middle;
+}
+
 @media (orientation: portrait) {
     #main-area {
         display: none;

@@ -79,9 +79,11 @@ namespace zormid::client {
 
 		void processLeaveCallPacket();
 
+		void processMessageReadPacket(net::http::PayloadReader& payload) const;
+
 		static void processFileUploadPacket(net::http::PayloadReader& payload) ;
 
-		static void processChangeChannelUsersPacket(net::http::PayloadReader& payload);
+		void processChangeChannelUsersPacket(net::http::PayloadReader& payload) const;
 
 		static void processCreateChannelPacket(net::http::PayloadReader& payload);
 	};

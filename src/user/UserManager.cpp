@@ -224,7 +224,11 @@ namespace zormid::user::manager {
 		for (uint32_t i = 0; i < channelCount; i++) {
 			char channelID[20];
 			fileStream->read(channelID, sizeof(channelID));
-			user.getChannels().emplace_back(channelID);
+			uint32_t lastMessage = UINT32_MAX;
+			if (version > 3) {
+				*fileStream >> lastMessage;
+			}
+			user.getChannels().push_back({.id = chat::ChannelID(channelID), .lastMessage = lastMessage});
 		}
 		user.setActiveUses(1);
 		users.emplace(id, user);
@@ -262,8 +266,9 @@ namespace zormid::user::manager {
 			fileStream << friendID;
 		}
 		fileStream << static_cast<uint32_t>(user.getChannels().size());
-		for (const chat::ChannelID& channelID: user.getChannels()) {
+		for (const auto& [channelID, lastMessage]: user.getChannels()) {
 			fileStream.write(static_cast<const char*>(channelID), 20);
+			fileStream << lastMessage;
 		}
 		users.erase(id);
 	}

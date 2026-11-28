@@ -15,8 +15,8 @@
 | `session_id`               | 16 byte session ID                                                                                         |
 | `bool`                     | 1 byte boolean value                                                                                       |
 | `channel_type`             | `uint32` enum<br>`0` - Text                                                                                |
-| `extended_channel[type=0]` | id: `channel_id`<br>type: `channel_type`<br>name: `string`<br>users: `user[]`<br>message_count: `uint32`   |
-| `extended_channel[type=1]` | id: `channel_id`<br>type: `channel_type`<br>name: `string`<br>users: `user[]`<br>active_users: `user_id[]` |
+| `extended_channel[type=0]` | channel: channel<br>users: `user[]`<br>message_count: `uint32`<br>last_read: `uint32`   |
+| `extended_channel[type=1]` | channel: channel<br>users: `user[]`<br>active_users: `user_id[]` |
 
 # Server To Client
 
@@ -25,7 +25,7 @@
 | `0x0`  | username: `string`<br>avatar_url: `string`                                                                                   | Client successfully authenticated                                              |
 | `0x1`  | friends: `user[]`                                                                                                            | Response to friend list request or sent when the friend list is modified       |
 | `0x2`  | user_id: `user_id`<br>username: `string`                                                                                     | Response to username request                                                   |
-| `0x3`  | channels: `channel[]`                                                                                  | Response to channel list request or sent when the user's channel list changes  |
+| `0x3`  | channels: `extended_channel[]`                                                                                  | Response to channel list request or sent when the user's channel list changes  |
 | `0x4`  | from: `user_id`<br>channel: `channel_id`<br>content: `string`<br>username: `string`<br>index: `uint32`<br>timestamp: `int64` | Received message                                                               |
 | `0x5`  | channel: `extended_channel`                                                                                                  | Response to channel info request or when the channel info changes              |
 | `0x6`  | channel_id: `channel_id`<br>first_message: `uint32`<br>message_count: `uint32`<br>messages: `message[]`                      | Response to channel message request                                            |
@@ -66,3 +66,4 @@
 | `0x12` | user_id: `user_id`<br>response: `bool`<br>offer: `string`                                   | Send offer to join rtc connection                                      |
 | `0x13` | user_id: `user_id`<br>candidate: `string`<br>sdp_mid: `string`<br>sdp_mline_index: `uint32` | Send rtc connection candidate                                          |
 | `0x14` | N/A                                                                                         | Leaves the current call                                                |
+| `0x15` | channel_id: `channel_id`<br>message: `uint32`                                               | Marks all messages up to message as read                               |
