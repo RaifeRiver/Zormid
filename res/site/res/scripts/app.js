@@ -1037,9 +1037,8 @@ function sortFriends() {
         else if (b.id === "add-friend-separator") {
             return 1;
         }
-        console.info(a);
-        let aOnline = a.querySelector(".friend-status").style["background-color"].contains("online");
-        let bOnline = b.querySelector(".friend-status").style["background-color"].contains("online");
+        let aOnline = a.querySelector(".friend-status").style["background-color"].includes("online");
+        let bOnline = b.querySelector(".friend-status").style["background-color"].includes("online");
         if (aOnline !== bOnline) {
             return aOnline ? -1 : 1;
         }
