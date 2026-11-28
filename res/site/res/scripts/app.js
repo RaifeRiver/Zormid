@@ -198,10 +198,7 @@ api.setUsernameRequestHandler((username, userID) => {
         acceptFriendMenu.showModal();
     }
 });
-api.setChannelListRequestHandler((channels, id) => {
-    if (id !== userID) {
-        return;
-    }
+api.setChannelListRequestHandler((channels) => {
     channelList.replaceChildren();
     let addChannelElement = document.importNode(addChannelTemplate.content, true);
     channelList.appendChild(addChannelElement);

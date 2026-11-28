@@ -160,7 +160,7 @@ namespace zormid::client {
 				processAcceptFriendRequestPacket(payload);
 				break;
 			case 0x4:
-				processChannelListRequestPacket(payload);
+				processChannelListRequestPacket();
 				break;
 			case 0x5:
 				processMessagePacket(payload);
@@ -303,13 +303,10 @@ namespace zormid::client {
 		mUser->pushPayload(response.buildAllocatedPayload());
 	}
 
-	void Client::processChannelListRequestPacket(net::http::PayloadReader& payload) const {
-		const user::manager::UserID userID = payload.readUserID();
-		user::User& user = user::manager::loadUser(userID);
-		const std::vector<chat::ChannelID>& channels = user.getChannels();
+	void Client::processChannelListRequestPacket() const {
+		const std::vector<chat::ChannelID>& channels = mUser->getChannels();
 		net::http::PayloadWriter response;
 		response << 0x3u;
-		response << userID;
 		response << static_cast<uint32_t>(channels.size());
 		for (const chat::ChannelID& c: channels) {
 			response << c;
@@ -317,7 +314,6 @@ namespace zormid::client {
 			response << static_cast<uint32_t>(channel->getType());
 			response << channel->getName();
 		}
-		user::manager::unloadUser(userID);
 		mSocket->write(response.buildPayload());
 	}
 

@@ -167,10 +167,9 @@ async function processPacket(packet) {
             break;
         case 0x3:
             if (channelListRequestHandler) {
-                let userID = readID(view, 4, USER_ID_SIZE);
-                let channelCount = view.getUint32(4 + USER_ID_SIZE, true);
+                let channelCount = view.getUint32(4, true);
                 let channels = [];
-                let pos = 8 + USER_ID_SIZE;
+                let pos = 8;
                 for (let i = 0; i < channelCount; i++) {
                     let channelID = readID(view, pos, 20);
                     let channelType = view.getUint32(pos + 20, true);
@@ -178,7 +177,7 @@ async function processPacket(packet) {
                     pos += channelSize + 28;
                     channels.push({channelID: channelID, channelType: channelType, channelName: channelName});
                 }
-                channelListRequestHandler(channels, userID);
+                channelListRequestHandler(channels);
             }
             break;
         case 0x4:

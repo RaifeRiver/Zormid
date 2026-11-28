@@ -51,7 +51,7 @@ namespace zormid::client {
 
 		void processAcceptFriendRequestPacket(net::http::PayloadReader& payload) const;
 
-		void processChannelListRequestPacket(net::http::PayloadReader& payload) const;
+		void processChannelListRequestPacket() const;
 
 		void processMessagePacket(net::http::PayloadReader& payload) const;
 

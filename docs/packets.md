@@ -25,7 +25,7 @@
 | `0x0`  | username: `string`<br>avatar_url: `string`                                                                                   | Client successfully authenticated                                              |
 | `0x1`  | friends: `user[]`                                                                                                            | Response to friend list request or sent when the friend list is modified       |
 | `0x2`  | user_id: `user_id`<br>username: `string`                                                                                     | Response to username request                                                   |
-| `0x3`  | user_id: `user_id`<br>channels: `channel[]`                                                                                  | Response to channel list request or sent when the user's channel list changes  |
+| `0x3`  | channels: `channel[]`                                                                                  | Response to channel list request or sent when the user's channel list changes  |
 | `0x4`  | from: `user_id`<br>channel: `channel_id`<br>content: `string`<br>username: `string`<br>index: `uint32`<br>timestamp: `int64` | Received message                                                               |
 | `0x5`  | channel: `extended_channel`                                                                                                  | Response to channel info request or when the channel info changes              |
 | `0x6`  | channel_id: `channel_id`<br>first_message: `uint32`<br>message_count: `uint32`<br>messages: `message[]`                      | Response to channel message request                                            |
@@ -49,7 +49,7 @@
 | `0x1`  | N/A                                                                                         | Requests the user's friend list from the server                        |
 | `0x2`  | user_id: `user_id`                                                                          | Requests the username of user with id `user_id`                        |
 | `0x3`  | user_id: `user_id`                                                                          | Accepts friend request from user with id `user_id`                     |
-| `0x4`  | user_id: `user_id`                                                                          | Requests list of channels that user with id `user_id` is in            |
+| `0x4`  |                                                                                             | Requests list of channels that the current user is in                  |
 | `0x5`  | channel_id: `channel_id`<br>content: `string`                                               | Sends a message                                                        |
 | `0x6`  | channel_id: `channel_id`                                                                    | Requests channel info for a specific channel                           |
 | `0x7`  | type: `channel_type`<br>name: `string`<br>users: `user_id[]`                                | Creates a channel, does not implicitly contain the current user        |
