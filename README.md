@@ -12,9 +12,10 @@ It is designed for chatting to friends in real time over the internet.
  - Either self-hosting or use our server
  - Channels with multiple users
  - File uploads with configurable limits
+ - Voice calls with multiple users
 
 ## Limitations
- - Requires linux server
+ - Requires Linux server
  - Only supports web clients
  - No builtin encryption (the official server uses a reverse proxy to get HTTPS encryption)
  - No permissions, all users can do everything
@@ -22,7 +23,7 @@ It is designed for chatting to friends in real time over the internet.
 **NOTE: Zormid is currently WIP and these limitations will likely be addressed soon.**
 
 ## Hosting
-It requires a linux server as it relies on POSIX features. The default port is `8080` however this can be changed in `data/zormid.conf`.
+It requires a Linux server as it relies on POSIX features. The default port is `8080` however this can be changed in `data/zormid.conf`.
 
 ### Pre-built
 Download the latest [release](https://github.com/RaifeRiver/zormid/releases) from GitHub and extract. Run `./zormid` in the `bin` directory.
