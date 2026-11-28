@@ -251,7 +251,7 @@ p {
     background-color: var(--theme-background-color);
 }
 
-#add-friend-seperator {
+#add-friend-separator {
     width: 100%;
     height: 2px;
     background-color: var(--theme-border-color);
@@ -1128,5 +1128,10 @@ summary {
 
     #back-button {
         display: block;
+    }
+
+    .markdown-video-container {
+        width: 70vw;
+        max-height: 50vh;
     }
 }

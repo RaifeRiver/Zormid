@@ -44,7 +44,7 @@ document.addEventListener("click", (event) => {
         }
         else {
             container.requestFullscreen().then(() => {
-                videoFullscreenButton.innerHTML = "<i class=\"fa-solid fa-shrink\"></i>";
+                videoFullscreenButton.innerHTML = "<i class=\"fa-solid fa-compress\"></i>";
                 container.class = "markdown-video-container markdown-video-container-fullscreen";
             }).catch((error) => {
                 console.error(`Failed to enter fullscreen: ${error}`);
