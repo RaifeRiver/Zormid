@@ -167,7 +167,7 @@ api.setAuthHandler((info) => {
         }
         catch (e) {}
     }
-    api.requestChannelList(userID);
+    api.requestChannelList();
     api.requestFriendList();
 
     loadingScreen.style.display = "none";

@@ -437,13 +437,10 @@ export function acceptFriendRequest(userID) {
     websocket.send(buffer);
 }
 
-export function requestChannelList(userID) {
-    let buffer = new ArrayBuffer(4 + USER_ID_SIZE);
+export function requestChannelList() {
+    let buffer = new ArrayBuffer(4);
     let view = new DataView(buffer);
     view.setUint32(0, 0x4, true);
-    for (let i = 0; i < USER_ID_SIZE; i++) {
-        view.setUint8(i + 4, userID.charCodeAt(i));
-    }
     websocket.send(buffer);
 }
 
