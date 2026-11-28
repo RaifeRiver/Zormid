@@ -56,6 +56,12 @@ namespace zormid::util {
 		if (name.ends_with(".weba")) {
 			return "audio/webm";
 		}
+		if (name.ends_with(".ttf")) {
+			return "font/ttf";
+		}
+		if (name.ends_with(".woff2")) {
+			return "font/woff2";
+		}
 		return "text/plain";
 	}
 }
