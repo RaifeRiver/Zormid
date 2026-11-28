@@ -3,39 +3,40 @@ const LIST_NUMBERED = 1;
 
 let fileTemplate = document.getElementById("file-template");
 let videoTemplate = document.getElementById("video-template");
+let audioTemplate = document.getElementById("audio-template");
 
 document.addEventListener("click", (event) => {
-    let startButton = event.target.closest(".markdown-video-start");
-    if (startButton) {
-        let video = startButton.parentElement.querySelector("video");
+    let videoStartButton = event.target.closest(".markdown-video-start");
+    if (videoStartButton) {
+        let video = videoStartButton.parentElement.querySelector("video");
         video.play().then(() => {
-            startButton.parentElement.querySelector(".markdown-video-controls").style.display = "flex";
-            startButton.remove();
+            videoStartButton.parentElement.querySelector(".markdown-video-controls").style.display = "flex";
+            videoStartButton.remove();
         }).catch((error) => {
             console.error(`Failed to play video: ${error}`);
         });
     }
-    let playButton = event.target.closest(".markdown-video-play");
-    if (playButton) {
-        let video = playButton.parentElement.parentElement.querySelector("video");
+    let videoPlayButton = event.target.closest(".markdown-video-play");
+    if (videoPlayButton) {
+        let video = videoPlayButton.parentElement.parentElement.querySelector("video");
         if (!video.paused && !video.ended) {
             video.pause();
-            playButton.innerHTML = "<i class=\"fa-solid fa-play\"></i>";
+            videoPlayButton.innerHTML = "<i class=\"fa-solid fa-play\"></i>";
         }
         else {
             video.play().then(() => {
-                playButton.innerHTML = "<i class=\"fa-solid fa-pause\"></i>";
+                videoPlayButton.innerHTML = "<i class=\"fa-solid fa-pause\"></i>";
             }).catch((error) => {
                 console.error(`Failed to play video: ${error}`);
             });
         }
     }
-    let fullscreenButton = event.target.closest(".markdown-video-fullscreen");
-    if (fullscreenButton) {
-        let container = fullscreenButton.parentElement.parentElement;
+    let videoFullscreenButton = event.target.closest(".markdown-video-fullscreen");
+    if (videoFullscreenButton) {
+        let container = videoFullscreenButton.parentElement.parentElement;
         if (container === document.fullscreenElement) {
             document.exitFullscreen().then(() => {
-                fullscreenButton.innerHTML = "<i class=\"fa-solid fa-expand\"></i>";
+                videoFullscreenButton.innerHTML = "<i class=\"fa-solid fa-expand\"></i>";
                 container.class = "markdown-video-container";
             }).catch((error) => {
                 console.error(`Failed to exit fullscreen: ${error}`);
@@ -43,14 +44,38 @@ document.addEventListener("click", (event) => {
         }
         else {
             container.requestFullscreen().then(() => {
-                fullscreenButton.innerHTML = "<i class=\"fa-solid fa-shrink\"></i>";
+                videoFullscreenButton.innerHTML = "<i class=\"fa-solid fa-shrink\"></i>";
                 container.class = "markdown-video-container markdown-video-container-fullscreen";
             }).catch((error) => {
                 console.error(`Failed to enter fullscreen: ${error}`);
             });
         }
     }
+
+    let audioPlayButton = event.target.closest(".markdown-audio-play");
+    if (audioPlayButton) {
+        let audio = audioPlayButton.parentElement.querySelector("audio");
+        if (!audio.paused && !audio.ended) {
+            audio.pause();
+            audioPlayButton.innerHTML = "<i class=\"fa-solid fa-lg fa-play\"></i>";
+        }
+        else {
+            audio.play().then(() => {
+                audioPlayButton.innerHTML = "<i class=\"fa-solid fa-lg fa-pause\"></i>";
+            }).catch((error) => {
+                console.error(`Failed to play audio: ${error}`);
+            });
+        }
+    }
 });
+
+function formatTime(seconds) {
+    let hours = Math.floor(seconds / 3600);
+    seconds -= hours * 60;
+    let minutes = Math.floor(seconds / 60);
+    seconds = Math.floor(seconds - minutes * 60);
+    return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}` : `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
 
 function fetchFile(file) {
     let id = btoa(file);
@@ -69,6 +94,26 @@ function fetchFile(file) {
             let videoElement = videoTemplate.content.cloneNode(true);
             videoElement.querySelector("video").src = URL.createObjectURL(await response.blob());
             loadingFile.replaceWith(videoElement);
+        }
+        else if (mimeType.startsWith("audio/")) {
+            let audioElement = audioTemplate.content.cloneNode(true);
+            let audio = audioElement.querySelector("audio");
+            let parent = loadingFile.parentElement;
+            audio.addEventListener("loadedmetadata", () => {
+                parent.querySelector(".file-size").textContent = `${formatTime(audio.currentTime)}/${formatTime(audio.duration)}`;
+            });
+            let lastTime = audio.currentTime;
+            audio.addEventListener("timeupdate", () => {
+                let time = Math.floor(audio.currentTime);
+                if (time !== lastTime) {
+                    lastTime = time;
+                    parent.querySelector(".file-size").textContent = `${formatTime(time)}/${formatTime(audio.duration)}`;
+                }
+            });
+            audio.src = URL.createObjectURL(await response.blob());
+            audioElement.querySelector(".file-name").textContent = atob(response.headers.get("Zormid-File-Name")) || file.substring(file.lastIndexOf("/") + 1);
+            audioElement.querySelector(".file-size").textContent = "0:00/0:00";
+            loadingFile.replaceWith(audioElement);
         }
         else {
             let fileNode = fileTemplate.content.cloneNode(true);

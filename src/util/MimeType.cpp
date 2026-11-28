@@ -38,6 +38,24 @@ namespace zormid::util {
 		if (name.ends_with("avi")) {
 			return "video/x-msvideo";
 		}
+		if (name.ends_with(".mp3")) {
+			return "audio/mpeg";
+		}
+		if (name.ends_with(".wav")) {
+			return "audio/wav";
+		}
+		if (name.ends_with(".aac")) {
+			return "audio/aac";
+		}
+		if (name.ends_with(".ogg")) {
+			return "audio/ogg";
+		}
+		if (name.ends_with(".flac")) {
+			return "audio/flac";
+		}
+		if (name.ends_with(".weba")) {
+			return "audio/webm";
+		}
 		return "text/plain";
 	}
 }

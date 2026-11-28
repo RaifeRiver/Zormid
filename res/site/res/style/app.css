@@ -987,6 +987,19 @@ summary {
     border-radius: 5px;
 }
 
+.markdown-audio-container button {
+    background-color: var(--theme-secondary-background-color);
+    border: var(--theme-border-color) 2px solid;
+    color: var(--theme-text-color);
+    width: 4vh;
+    height: 4vh;
+    aspect-ratio: 1/1;
+}
+
+.markdown-audio-play {
+    margin-right: 1vw;
+}
+
 @media (orientation: portrait) {
     #main-area {
         display: none;
