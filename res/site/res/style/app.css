@@ -1075,6 +1075,11 @@ summary {
     width: 98%;
 }
 
+#message-context-personal {
+    display: flex;
+    flex-direction: column;
+}
+
 @media (orientation: portrait) {
     #main-area {
         display: none;

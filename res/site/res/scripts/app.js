@@ -767,12 +767,13 @@ function insertMessage(index, fromID, content, timestamp) {
         return;
     }
     if (previousMessageElement && timestamp.getTime() - new Date(previousMessageElement.dataset.timestamp).getTime() < 300000) {
-        let messageElement = document.importNode(continuationMessageTemplate.content, true);
-        messageElement.querySelector(".message-content").innerHTML = processMessageContents(content);
-        messageElement.firstElementChild.dataset.username = user.username;
-        messageElement.firstElementChild.dataset.index = index;
-        messageElement.firstElementChild.dataset.timestamp = timestamp.toISOString();
-        messageContainer.insertBefore(messageElement, messageContainer.children[previousIndex + 1]);
+        let continuationMessageElement = document.importNode(continuationMessageTemplate.content, true);
+        continuationMessageElement.querySelector(".message-content").innerHTML = processMessageContents(content);
+        continuationMessageElement.firstElementChild.dataset.username = user.username;
+        continuationMessageElement.firstElementChild.dataset.index = index;
+        continuationMessageElement.firstElementChild.dataset.timestamp = timestamp.toISOString();
+        continuationMessageElement.firstElementChild.dataset.id = base64.encodeURL(fromID);
+        messageContainer.insertBefore(continuationMessageElement, messageContainer.children[previousIndex + 1]);
     }
     else {
         let messageElement = document.importNode(messageTemplate.content, true);
@@ -783,6 +784,7 @@ function insertMessage(index, fromID, content, timestamp) {
         messageElement.firstElementChild.dataset.username = user.username;
         messageElement.firstElementChild.dataset.index = index;
         messageElement.firstElementChild.dataset.timestamp = timestamp.toISOString();
+        messageElement.firstElementChild.dataset.id = base64.encodeURL(fromID);
         let messageChild = messageElement.firstElementChild;
         if (previousIndex !== undefined) {
             messageContainer.insertBefore(messageElement, messageContainer.children[previousIndex + 1]);
@@ -800,6 +802,7 @@ function insertMessage(index, fromID, content, timestamp) {
         modifiedNextElement.firstElementChild.dataset.username = nextMessageElement.dataset.username;
         modifiedNextElement.firstElementChild.dataset.index = nextMessageElement.dataset.index;
         modifiedNextElement.firstElementChild.dataset.timestamp = nextMessageElement.dataset.timestamp;
+        modifiedNextElement.firstElementChild.dataset.id = base64.encodeURL(fromID);
         messageContainer.replaceChild(modifiedNextElement, nextMessageElement);
     }
     if (shouldScroll) {
@@ -1134,9 +1137,16 @@ function openContextMenu(event) {
 
     let messageContent = target.closest(".message-content");
     if (messageContent) {
+        let messageIndexHolder = messageContent.closest(".message-index-holder");
+        if (base64.decodeURL(messageIndexHolder.dataset.id) === userID) {
+            messageContextMenu.querySelector("#message-context-personal").style.display = "flex";
+        }
+        else {
+            messageContextMenu.querySelector("#message-context-personal").style.display = "none";
+        }
         messageContextMenu.style.left = `${event.clientX}px`;
         messageContextMenu.style.top = `${event.clientY}px`;
-        messageContextMenu.dataset.index = messageContent.closest(".message-index-holder").dataset.index;
+        messageContextMenu.dataset.index = messageIndexHolder.dataset.index;
         messageContextMenu.showModal();
     }
 }
