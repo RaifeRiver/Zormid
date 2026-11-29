@@ -213,6 +213,7 @@ p {
     height: 3vh;
     text-wrap: nowrap;
     overflow: hidden;
+    flex-shrink: 0;
 }
 
 .channel:hover {
@@ -344,6 +345,7 @@ p {
 
 #open-friends-list {
     margin-top: 1vh;
+    margin-left: 1vw;
     height: 3vh;
 }
 
@@ -1087,7 +1089,7 @@ summary.channel {
     box-sizing: border-box;
 }
 
-.category-channel * {
+.category-channel > * {
     margin-top: 0.5vh;
     margin-left: 1vw;
     width: calc(100% - 1vw);
@@ -1096,10 +1098,6 @@ summary.channel {
 .category-channel summary {
     margin-left: 0;
     width: 100%;
-}
-
-#open-friends-list {
-    margin-left: 1vw;
 }
 
 @media (orientation: portrait) {
@@ -1118,12 +1116,16 @@ summary.channel {
 
     #open-friends-list {
         height: 7vh;
+        margin-left: 5vw;
+    }
+
+    #channel-list {
+        margin-left: 5vw;
+        margin-right: 5vw;
     }
 
     .channel {
-        margin-left: 5vw;
-        margin-right: 5vw;
-        min-width: 90vw;
+        width: 90vw;
         height: 7vh;
     }
 
@@ -1224,5 +1226,18 @@ summary.channel {
     .markdown-video-container {
         width: 70vw;
         max-height: 50vh;
+    }
+
+    .category-channel > * {
+        margin-left: 5vw;
+        width: calc(100% - 5vw);
+    }
+
+    .context-menu[open] {
+        width: 30vw;
+    }
+
+    .context-menu button {
+        height: 5vh;
     }
 }
