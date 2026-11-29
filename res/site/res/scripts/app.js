@@ -281,7 +281,7 @@ api.setChannelInfoHandler((info) => {
     }
     if (info.channelType === api.CHANNEL_TYPE_TEXT) {
         api.markMessagesAsRead(currentChannelID, info.messageCount);
-        let channelListEntry = channelList.querySelector(`[data-id=${base64.encodeURL(currentChannelID)}]`);
+        let channelListEntry = channelList.querySelector(`[data-id="${base64.encodeURL(currentChannelID)}"]`);
         channelListEntry.textContent = info.channelName;
         channelListEntry.dataset.unreadMessages = "0";
     }
