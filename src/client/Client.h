@@ -39,6 +39,8 @@ namespace zormid::client {
 
 		void sendTypingToAllInChannels() const;
 
+		void sendExtendedChannel(net::http::PayloadWriter& payload, chat::Channel* channel) const;
+
 		void close_();
 
 		void processPacket(net::http::PayloadReader& payload);
@@ -87,6 +89,6 @@ namespace zormid::client {
 
 		void processChangeChannelUsersPacket(net::http::PayloadReader& payload) const;
 
-		static void processCreateChannelPacket(net::http::PayloadReader& payload);
+		 void processCreateChannelPacket(net::http::PayloadReader& payload) const;
 	};
 }

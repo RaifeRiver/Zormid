@@ -6,6 +6,7 @@
 
 #include "Zormid.h"
 #include "chat/CallManager.h"
+#include "chat/CategoryChannel.h"
 #include "chat/VoiceChannel.h"
 #include "util/Base64.h"
 #include "util/FileStream.h"
@@ -120,6 +121,60 @@ namespace zormid::client {
 				response << mTypingChannel.has_value();
 				user.pushPayload(response.buildAllocatedPayload());
 				user::manager::unloadUser(userID);
+			}
+		}
+	}
+
+	void Client::sendExtendedChannel(net::http::PayloadWriter& payload, chat::Channel* channel) const {
+		payload << channel->getID();
+		payload << static_cast<uint32_t>(channel->getType());
+		payload << channel->getName();
+		if (const std::optional<chat::ChannelID> parent = channel->getParent()) {
+			payload << 1u;
+			payload << *parent;
+		}
+		else {
+			payload << 0u;
+			const std::vector<user::manager::UserID>& users = channel->getUsers();
+			payload << static_cast<uint32_t>(users.size());
+			for (const user::manager::UserID& userID : users) {
+				payload << userID;
+				user::User& user = user::manager::loadUser(userID);
+				payload << user.getUsername();
+				payload << user.getAvatar();
+				payload << (user.getActiveClients() > 0 ? 1u : 0u);
+				user::manager::unloadUser(userID);
+			}
+		}
+		if (const chat::ChannelType channelType = channel->getType(); channelType == chat::ChannelType::TEXT) {
+			const auto* textChannel = dynamic_cast<chat::TextChannel*>(channel);
+			payload << textChannel->getMessageCount();
+			bool found = false;
+			for (auto& [id, lastMessage] : mUser->getChannels()) {
+				if (id == channel->getID()) {
+					payload << lastMessage;
+					found = true;
+					break;
+				}
+			}
+			if (!found) {
+				payload << 0u;
+			}
+		}
+		else if (channelType == chat::ChannelType::VOICE) {
+			const std::vector<Client*>& clients = chat::call::getClientsInCall(channel->getID());
+			payload << static_cast<uint32_t>(clients.size());
+			for (const Client* client : clients) {
+				payload << client->getUserID();
+			}
+		}
+		else if (channelType == chat::ChannelType::CATEGORY) {
+			auto* categoryChannel = dynamic_cast<chat::CategoryChannel*>(channel);
+			const std::vector<chat::ChannelID>& subchannels = categoryChannel->getSubchannels();
+			payload << static_cast<uint32_t>(subchannels.size());
+			for (const chat::ChannelID& channelID : subchannels) {
+				std::unique_ptr<chat::Channel> subchannel = chat::loadChannel(channelID);
+				sendExtendedChannel(payload, subchannel.get());
 			}
 		}
 	}
@@ -315,22 +370,8 @@ namespace zormid::client {
 		response << 0x3u;
 		response << static_cast<uint32_t>(channels.size());
 		for (const auto& [id, lastMessage]: channels) {
-			response << id;
 			const std::unique_ptr<chat::Channel> channel = chat::loadChannel(id);
-			response << static_cast<uint32_t>(channel->getType());
-			response << channel->getName();
-			if (channel->getType() == chat::ChannelType::TEXT) {
-				const auto* textChannel = dynamic_cast<chat::TextChannel*>(channel.get());
-				response << textChannel->getMessageCount();
-				response << lastMessage;
-			}
-			else if (channel->getType() == chat::ChannelType::VOICE) {
-				const std::vector<Client*>& clients = chat::call::getClientsInCall(id);
-				response << static_cast<uint32_t>(clients.size());
-				for (const Client* client : clients) {
-					response << client->getUserID();
-				}
-			}
+			sendExtendedChannel(response, channel.get());
 		}
 		mSocket->write(response.buildPayload());
 	}
@@ -379,41 +420,7 @@ namespace zormid::client {
 		const std::unique_ptr<chat::Channel> channel = chat::loadChannel(channelID);
 		net::http::PayloadWriter response;
 		response << 0x5u;
-		response << channelID;
-		response << static_cast<uint32_t>(channel->getType());
-		response << channel->getName();
-		const std::vector<user::manager::UserID>& users = channel->getUsers();
-		response << static_cast<uint32_t>(users.size());
-		for (const user::manager::UserID& userID : users) {
-			response << userID;
-			user::User& user = user::manager::loadUser(userID);
-			response << user.getUsername();
-			response << user.getAvatar();
-			response << (user.getActiveClients() > 0 ? 1u : 0u);
-			user::manager::unloadUser(userID);
-		}
-		if (const chat::ChannelType channelType = channel->getType(); channelType == chat::ChannelType::TEXT) {
-			const auto* textChannel = dynamic_cast<chat::TextChannel*>(channel.get());
-			response << textChannel->getMessageCount();
-			bool found = false;
-			for (auto& [id, lastMessage] : mUser->getChannels()) {
-				if (id == channelID) {
-					response << lastMessage;
-					found = true;
-					break;
-				}
-			}
-			if (!found) {
-				response << 0u;
-			}
-		}
-		else if (channelType == chat::ChannelType::VOICE) {
-			const std::vector<Client*>& clients = chat::call::getClientsInCall(channelID);
-			response << static_cast<uint32_t>(clients.size());
-			for (const Client* client : clients) {
-				response << client->getUserID();
-			}
-		}
+		sendExtendedChannel(response, channel.get());
 		mSocket->write(response.buildPayload());
 	}
 
@@ -699,8 +706,7 @@ namespace zormid::client {
 				if (user.getActiveClients() != 0) {
 					net::http::PayloadWriter response;
 					response << 0xAu;
-					response << channelID;
-					response << channel->getName();
+					sendExtendedChannel(response, channel.get());
 					user.pushPayload(response.buildAllocatedPayload());
 				}
 				user.getChannels().push_back({.id = channelID});
@@ -739,41 +745,14 @@ namespace zormid::client {
 				}
 				net::http::PayloadWriter response;
 				response << 0x5u;
-				response << channelID;
-				response << static_cast<uint32_t>(channel->getType());
-				response << channel->getName();
-				const std::vector<user::manager::UserID>& users = channel->getUsers();
-				response << static_cast<uint32_t>(users.size());
-				for (const user::manager::UserID& userID2 : users) {
-					response << userID2;
-					user::User& user2 = user::manager::loadUser(userID2);
-					response << user2.getUsername();
-					response << user2.getAvatar();
-					response << (user2.getActiveClients() > 0 ? 1u : 0u);
-					user::manager::unloadUser(userID2);
-				}
-				if (channel->getType() == chat::ChannelType::TEXT) {
-					const auto* textChannel = dynamic_cast<chat::TextChannel*>(channel.get());
-					response << textChannel->getMessageCount();
-					bool found = false;
-					for (auto& [id, lastMessage] : mUser->getChannels()) {
-						if (id == channelID) {
-							response << lastMessage;
-							found = true;
-							break;
-						}
-					}
-					if (!found) {
-						response << 0u;
-					}
-				}
+				sendExtendedChannel(response, channel.get());
 				user.pushPayload(response.buildAllocatedPayload());
 				user::manager::unloadUser(userID);
 			}
 		}
 	}
 
-	void Client::processCreateChannelPacket(net::http::PayloadReader& payload) {
+	void Client::processCreateChannelPacket(net::http::PayloadReader& payload) const {
 		chat::ChannelType channelType;
 		payload >> reinterpret_cast<uint32_t&>(channelType);
 		const chat::ChannelID channelID;
@@ -785,6 +764,9 @@ namespace zormid::client {
 			case chat::ChannelType::VOICE:
 				channel = std::make_unique<chat::VoiceChannel>(channelID);
 				break;
+			case chat::ChannelType::CATEGORY:
+				channel = std::make_unique<chat::CategoryChannel>(channelID);
+				break;
 			default:
 				return;
 		}
@@ -794,17 +776,31 @@ namespace zormid::client {
 		channel->setName(channelName);
 		uint32_t userCount;
 		payload >> userCount;
+		std::vector<user::manager::UserID> userIDs;
+		userIDs.reserve(userCount);
 		for (uint32_t i = 0; i < userCount; i++) {
-			user::manager::UserID userID = payload.readUserID();
+			userIDs.push_back(payload.readUserID());
+		}
+		bool hasParent;
+		payload >> hasParent;
+		if (hasParent) {
+			const chat::ChannelID parentID = payload.readChannelID();
+			channel->setParent(parentID);
+			const std::unique_ptr<chat::Channel> parent = chat::loadChannel(parentID);
+			if (parent->getType() != chat::ChannelType::CATEGORY) {
+				return;
+			}
+			const auto categoryChannel = dynamic_cast<chat::CategoryChannel*>(parent.get());
+			categoryChannel->getSubchannels().push_back(channelID);
+		}
+		for (const user::manager::UserID& userID : userIDs) {
 			channel->addUser(userID);
 			user::User& user = user::manager::loadUser(userID);
 			user.getChannels().push_back({.id = channelID});
 			if (user.getActiveClients() != 0) {
 				net::http::PayloadWriter response;
 				response << 0xAu;
-				response << channelID;
-				response << static_cast<uint32_t>(channelType);
-				response << channelName;
+				sendExtendedChannel(response, channel.get());
 				user.pushPayload(response.buildAllocatedPayload());
 			}
 			user::manager::unloadUser(userID);

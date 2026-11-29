@@ -5,6 +5,7 @@
 #include <iostream>
 #include <random>
 
+#include "CategoryChannel.h"
 #include "TextChannel.h"
 #include "VoiceChannel.h"
 #include "util/Base16.h"
@@ -42,6 +43,10 @@ namespace zormid::chat {
 		fileStream << CHANNEL_FILE_VERSION;
 		fileStream << static_cast<uint32_t>(mType);
 		fileStream << mName;
+		fileStream << mParent.has_value();
+		if (mParent) {
+			fileStream << *mParent;
+		}
 	}
 
 	void Channel::addUser(const user::manager::UserID& id) {
@@ -66,6 +71,20 @@ namespace zormid::chat {
 		if (!last) {
 			userFileStream.seek(index * user::manager::USER_ID_SIZE + 4);
 			userFileStream << mUsers[index];
+		}
+	}
+
+	void Channel::setParent(const std::optional<ChannelID>& parent) {
+		mParent = parent;
+		const std::string hash = util::base16::encode(static_cast<const char*>(mID), 20);
+		util::OFileStream fileStream(CHANNELS_DIR + hash.substr(0, 2) + "/" + hash.substr(2) + ".dat");
+		fileStream.write(CHANNEL_FILE_HEADER.c_str(), CHANNEL_FILE_HEADER.size());
+		fileStream << CHANNEL_FILE_VERSION;
+		fileStream << static_cast<uint32_t>(mType);
+		fileStream << mName;
+		fileStream << mParent.has_value();
+		if (mParent) {
+			fileStream << *mParent;
 		}
 	}
 
@@ -115,7 +134,7 @@ namespace zormid::chat {
 			createNewSave();
 			return;
 		}
-		if (version != CHANNEL_FILE_VERSION) {
+		if (version < 3) {
 			fileStream = nullptr;
 			if (!migrateChannelFile(file)) {
 				std::cerr << "Failed to migrate channel file for channel " << hash << std::endl;
@@ -130,6 +149,13 @@ namespace zormid::chat {
 			throw std::runtime_error("Invalid channel type");
 		}
 		*fileStream >> mName;
+		if (version > 3) {
+			bool hasParent;
+			*fileStream >> hasParent;
+			if (hasParent) {
+				mParent = fileStream->readChannelID();
+			}
+		}
 		util::IFileStream userFileStream(file + ".users.dat");
 		uint32_t userCount;
 		userFileStream >> userCount;
@@ -141,7 +167,7 @@ namespace zormid::chat {
 		}
 	}
 
-	void Channel::load() {}
+	void Channel::load_() {}
 
 	void Channel::save_() {}
 
@@ -158,6 +184,10 @@ namespace zormid::chat {
 		fileStream << CHANNEL_FILE_VERSION;
 		fileStream << static_cast<uint32_t>(mType);
 		fileStream << mName;
+		fileStream << mParent.has_value();
+		if (mParent) {
+			fileStream << *mParent;
+		}
 		util::OFileStream userFileStream(file + ".users.dat");
 		userFileStream << 0u;
 		mNeedsNewSave = true;
@@ -184,6 +214,8 @@ namespace zormid::chat {
 				return std::make_unique<TextChannel>(id);
 			case ChannelType::VOICE:
 				return std::make_unique<VoiceChannel>(id);
+			case ChannelType::CATEGORY:
+				return std::make_unique<CategoryChannel>(id);
 			default:
 				return nullptr;
 		}

@@ -3,6 +3,7 @@ import * as base64 from "./base64.js";
 import * as cookies from "./cookies.js";
 import * as emojis from "./emojis.js";
 import * as markdown from "./markdown.js";
+import {CHANNEL_TYPE_CATEGORY} from "./api.js";
 
 let appContainer = document.getElementById("app-container");
 let loadingScreen = document.getElementById("loading-screen");
@@ -42,6 +43,7 @@ let acceptFriendUserID;
 let channelList = document.getElementById("channel-list");
 let addChannelTemplate = document.getElementById("add-channel-template");
 let channelTemplate = document.getElementById("channel-template");
+let categoryChannelTemplate = document.getElementById("category-channel-template");
 
 let channelName = document.getElementById("channel-name");
 
@@ -57,6 +59,7 @@ let addChannelFriends = document.getElementById("add-channel-friends");
 let addChannelFriendTemplate = document.getElementById("add-channel-friend-template");
 let addChannelAdd = document.getElementById("add-channel-add");
 let addChannelName = document.getElementById("add-channel-name");
+let addChannelParent = document.getElementById("add-channel-parent");
 
 let openFriendsListButton = document.getElementById("open-friends-list");
 
@@ -130,6 +133,7 @@ let callStream;
 let callConnections = {};
 let pendingICECandidates = {};
 let editingMessage;
+let channelCategories = [];
 
 let messageScrollObserver;
 
@@ -205,12 +209,18 @@ api.setUsernameRequestHandler((username, userID) => {
 });
 api.setChannelListRequestHandler((channels) => {
     channelList.replaceChildren();
+    channelCategories.length = 0;
     let addChannelElement = document.importNode(addChannelTemplate.content, true);
     addChannelElement.firstElementChild.dataset.unreadMessages = String(Number.MAX_SAFE_INTEGER)
     channelList.appendChild(addChannelElement);
     document.getElementById("add-channel").addEventListener("click", openAddChannelMenu);
     for (let channel of channels) {
-        addChannel(channel);
+        if (channel.channelType === CHANNEL_TYPE_CATEGORY) {
+            channelCategories.push(channel);
+        }
+        if (!channel.parent) {
+            addChannel(channel);
+        }
     }
     sortChannels();
     if (!stateSet) {
@@ -671,6 +681,13 @@ function openAddChannelMenu() {
         });
         addChannelFriends.appendChild(friendElement);
     }
+    addChannelParent.innerHTML = "<option value=\"none\">None</option>";
+    for (let category of channelCategories) {
+        let parentElement = document.createElement("option");
+        parentElement.textContent = category.channelName;
+        parentElement.value = base64.encodeURL(category.channelID);
+        addChannelParent.appendChild(parentElement);
+    }
     addChannelMenu.showModal();
 }
 
@@ -697,7 +714,8 @@ function addChannelFromMenu() {
             }
         }
     }
-    api.createChannel(parseInt(addChannelType.value), name, selectedFriends);
+    let parent = addChannelParent.value;
+    api.createChannel(parseInt(addChannelType.value), name, selectedFriends, parent === "none" ? undefined : base64.decodeURL(parent));
     addChannelMenu.close();
 }
 
@@ -1005,23 +1023,39 @@ function removeUserElement(id, element) {
     elements.splice(elements.indexOf(element), 1);
 }
 
-function addChannel(channel) {
-    let channelElement = document.importNode(channelTemplate.content, true).firstElementChild;
-    channelElement.textContent = channel.channelName;
-    if (channel.channelType === api.CHANNEL_TYPE_TEXT) {
-        if (channel.lastMessage < channel.messageCount) {
-            let unreadMessages = channel.messageCount - channel.lastMessage;
-            channelElement.innerHTML += ` <span class="channel-unread-icon">${unreadMessages}</span>`;
-            channelElement.dataset.unreadMessages = String(unreadMessages);
+function addChannel(channel) {console.info(channel);
+    let containerElement = channelList;
+    if (channel.parent) {
+        containerElement = channelList.querySelector(`[data-id="${base64.encodeURL(channel.parent)}"]`);
+    }
+    if (channel.channelType !== CHANNEL_TYPE_CATEGORY) {
+        let channelElement = document.importNode(channelTemplate.content, true).firstElementChild;
+        channelElement.textContent = channel.channelName;
+        if (channel.channelType === api.CHANNEL_TYPE_TEXT) {
+            if (channel.lastMessage < channel.messageCount) {
+                let unreadMessages = channel.messageCount - channel.lastMessage;
+                channelElement.innerHTML += ` <span class="channel-unread-icon">${unreadMessages}</span>`;
+                channelElement.dataset.unreadMessages = String(unreadMessages);
+            }
+        }
+        else if (channel.channelType === api.CHANNEL_TYPE_VOICE) {
+            channelElement.innerHTML = `<i class="fa-solid fa-phone"></i> ${channelElement.innerHTML}`;
+        }
+        channelElement.addEventListener("click", () => changeChannel(channel.channelID));
+        channelElement.dataset.id = base64.encodeURL(channel.channelID);
+        channelElement.dataset.type = channel.channelType;
+        containerElement.appendChild(channelElement);
+    }
+    else {
+        let channelElement = document.importNode(categoryChannelTemplate.content, true).firstElementChild;
+        channelElement.querySelector(".channel").textContent = channel.channelName;
+        channelElement.dataset.id = base64.encodeURL(channel.channelID);
+        channelElement.dataset.type = channel.channelType;
+        containerElement.appendChild(channelElement);
+        for (let subchannel of channel.subchannels) {
+            addChannel(subchannel);
         }
     }
-    else if (channel.channelType === api.CHANNEL_TYPE_VOICE) {
-        channelElement.innerHTML = `<i class="fa-solid fa-phone"></i> ${channelElement.innerHTML}`;
-    }
-    channelElement.addEventListener("click", () => changeChannel(channel.channelID));
-    channelElement.dataset.id = base64.encodeURL(channel.channelID);
-    channelElement.dataset.type = channel.channelType;
-    channelList.appendChild(channelElement);
 }
 
 function changeToPortrait() {

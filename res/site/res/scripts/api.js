@@ -10,6 +10,7 @@ export const USER_ID_SIZE = 12;
 
 export const CHANNEL_TYPE_TEXT = 0;
 export const CHANNEL_TYPE_VOICE = 1;
+export const CHANNEL_TYPE_CATEGORY = 2;
 
 export let connectHandler;
 export function setConnectHandler(handler) {
@@ -135,6 +136,62 @@ function readID(packet, pos, size) {
     return id;
 }
 
+function readExtendedChannel(packet, pos) {
+    let startingPos = pos;
+    let channelID = readID(packet, pos, 20);
+    let channelType = packet.getUint32(pos + 20, true);
+    let {text: channelName, bytes: channelSize} = readString(packet, pos + 24);
+    pos += channelSize + 28;
+    let userDataType = packet.getUint32(pos, true);
+    pos += 4;
+    let channel = {channelID: channelID, channelType: channelType, channelName: channelName};
+    if (userDataType === 0) {
+        channel.users = [];
+        let userCount = packet.getUint32(pos, true);
+        pos += 4;
+        for (let i = 0; i < userCount; i++) {
+            let userID = readID(packet, pos, USER_ID_SIZE);
+            let {text: username, bytes: usernameSize} = readString(packet, pos + USER_ID_SIZE);
+            pos += USER_ID_SIZE + 4 + usernameSize;
+            let {text: avatar, bytes: avatarSize} = readString(packet, pos);
+            let status = packet.getUint32(pos + 4 + avatarSize, true);
+            pos += 8 + avatarSize;
+            channel.users.push({userID: userID, username: username, avatar: avatar, status: status});
+        }
+    }
+    else if (userDataType === 1) {
+        let parent = readID(packet, pos, 20);
+        pos += 20;
+        channel.parent = parent;
+    }
+    if (channelType === CHANNEL_TYPE_TEXT) {
+        channel.messageCount = packet.getUint32(pos, true);
+        channel.lastMessage = packet.getUint32(pos + 4, true);
+        pos += 8;
+    }
+    else if (channelType === CHANNEL_TYPE_VOICE) {
+        channel.activeUsers = [];
+        let activeUserCount = packet.getUint32(pos, true);
+        pos += 4;
+        for (let i = 0; i < activeUserCount; i++) {
+            let userID = readID(packet, pos, USER_ID_SIZE);
+            pos += USER_ID_SIZE;
+            channel.activeUsers.push(userID);
+        }
+    }
+    else if (channelType === CHANNEL_TYPE_CATEGORY) {
+        channel.subchannels = [];
+        let subchannelCount = packet.getUint32(pos, true);
+        pos += 4;
+        for (let i = 0; i < subchannelCount; i++) {
+            let {channel: subchannel, size: size} = readExtendedChannel(packet, pos);
+            pos += size;
+            channel.subchannels.push(subchannel);
+        }
+    }
+    return {channel: channel, size: pos - startingPos};
+}
+
 async function processPacket(packet) {
     let view = new DataView(packet);
     let id = view.getUint32(0, true);
@@ -176,26 +233,8 @@ async function processPacket(packet) {
                 let channels = [];
                 let pos = 8;
                 for (let i = 0; i < channelCount; i++) {
-                    let channelID = readID(view, pos, 20);
-                    let channelType = view.getUint32(pos + 20, true);
-                    let {text: channelName, bytes: channelSize} = readString(view, pos + 24);
-                    pos += channelSize + 28;
-                    let channel = {channelID: channelID, channelType: channelType, channelName: channelName};
-                    if (channelType === CHANNEL_TYPE_TEXT) {
-                        channel.messageCount = view.getUint32(pos, true);
-                        channel.lastMessage = view.getUint32(pos + 4, true);
-                        pos += 8;
-                    }
-                    else if (channelType === CHANNEL_TYPE_VOICE) {
-                        channel.activeUsers = [];
-                        let activeUserCount = view.getUint32(pos, true);
-                        pos += 4;
-                        for (let i = 0; i < activeUserCount; i++) {
-                            let userID = readID(view, pos, USER_ID_SIZE);
-                            pos += USER_ID_SIZE;
-                            channel.activeUsers.push(userID);
-                        }
-                    }
+                    let {channel: channel, size: size} = readExtendedChannel(view, pos);
+                    pos += size;
                     channels.push(channel);
                 }
                 channelListRequestHandler(channels);
@@ -214,36 +253,7 @@ async function processPacket(packet) {
             break;
         case 0x5:
             if (channelInfoHandler) {
-                let channelID = readID(view, 4, 20);
-                let channelType = view.getUint32(24, true);
-                let {text: channelName, bytes: channelNameSize} = readString(view, 28);
-                let userCount = view.getUint32(32 + channelNameSize, true);
-                let users = [];
-                let pos = 36 + channelNameSize;
-                for (let i = 0; i < userCount; i++) {
-                    let userID = readID(view, pos, USER_ID_SIZE);
-                    let {text: username, bytes: usernameSize} = readString(view, pos + USER_ID_SIZE);
-                    pos += USER_ID_SIZE + 4 + usernameSize;
-                    let {text: avatar, bytes: avatarSize} = readString(view, pos);
-                    let status = view.getUint32(pos + 4 + avatarSize, true);
-                    pos += 8 + avatarSize;
-                    users.push({userID: userID, username: username, avatar: avatar, status: status});
-                }
-                let channel = {channelID: channelID, channelType: channelType, channelName: channelName, users: users};
-                if (channelType === CHANNEL_TYPE_TEXT) {
-                    channel.messageCount = view.getUint32(pos, true);
-                    channel.lastMessage = view.getUint32(pos + 4, true);
-                }
-                else if (channelType === CHANNEL_TYPE_VOICE) {
-                    channel.activeUsers = [];
-                    let activeUserCount = view.getUint32(pos, true);
-                    pos += 4;
-                    for (let i = 0; i < activeUserCount; i++) {
-                        let userID = readID(view, pos, USER_ID_SIZE);
-                        pos += USER_ID_SIZE;
-                        channel.activeUsers.push(userID);
-                    }
-                }
+                let channel = readExtendedChannel(view, 4).channel;
                 channelInfoHandler(channel);
             }
             break;
@@ -326,10 +336,8 @@ async function processPacket(packet) {
             break;
         case 0xA:
             if (channelAddHandler) {
-                let channelID = readID(view, 4, 20);
-                let channelType = view.getUint32(24, true);
-                let channelName = readString(view, 28).text;
-                channelAddHandler({channelID: channelID, channelType: channelType, channelName: channelName});
+                let channel = readExtendedChannel(view, 4).channel;
+                channelAddHandler(channel);
             }
             break;
         case 0xB:
@@ -510,9 +518,9 @@ export function requestChannelMessages(channelID, firstMessage) {
     websocket.send(buffer);
 }
 
-export function createChannel(type, name, users) {
+export function createChannel(type, name, users, parent) {
     let bytes = encoder.encode(name);
-    let buffer = new ArrayBuffer(16 + bytes.length + users.length * USER_ID_SIZE);
+    let buffer = new ArrayBuffer(17 + bytes.length + users.length * USER_ID_SIZE + (parent ? 20 : 0));
     let view = new DataView(buffer);
     view.setUint32(0, 0x7, true);
     view.setUint32(4, type, true);
@@ -524,6 +532,12 @@ export function createChannel(type, name, users) {
     for (let i = 0; i < users.length; i++) {
         for (let j = 0; j < USER_ID_SIZE; j++) {
             view.setUint8(i * USER_ID_SIZE + j + 16 + bytes.length, users[i].charCodeAt(j));
+        }
+    }
+    view.setUint8(users.length * USER_ID_SIZE + 16 + bytes.length, parent ? 1 : 0);
+    if (parent) {
+        for (let i = 0; i < 20; i++) {
+            view.setUint8(i + users.length * USER_ID_SIZE + 17 + bytes.length, parent.charCodeAt(i));
         }
     }
     websocket.send(buffer);

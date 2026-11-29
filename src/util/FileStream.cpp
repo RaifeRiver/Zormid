@@ -24,6 +24,12 @@ namespace zormid::util {
 		read(&value, sizeof(int64_t));
 	}
 
+	void IFileStream::operator>>(bool& value) {
+		uint8_t i;
+		read(&i, sizeof(uint8_t));
+		value = i != 0;
+	}
+
 	void IFileStream::operator>>(std::string& value) {
 		uint32_t length;
 		*this >> length;
@@ -35,6 +41,12 @@ namespace zormid::util {
 		char buffer[user::manager::USER_ID_SIZE];
 		read(buffer, user::manager::USER_ID_SIZE);
 		return user::manager::UserID(buffer);
+	}
+
+	chat::ChannelID IFileStream::readChannelID() {
+		char buffer[20];
+		read(buffer, 20);
+		return chat::ChannelID(buffer);
 	}
 
 	IFileStream::~IFileStream() {
@@ -67,7 +79,8 @@ namespace zormid::util {
 	}
 
 	void OFileStream::operator<<(const bool value) {
-		write(&value, sizeof(bool));
+		const uint8_t i = value ? 1 : 0;
+		write(&i, sizeof(uint8_t));
 	}
 
 	void OFileStream::operator<<(const std::string& value) {
@@ -77,6 +90,10 @@ namespace zormid::util {
 
 	void OFileStream::operator<<(const user::manager::UserID& value) {
 		write(static_cast<const char*>(value), user::manager::USER_ID_SIZE);
+	}
+
+	void OFileStream::operator<<(const chat::ChannelID& value) {
+		write(static_cast<const char*>(value), sizeof(chat::ChannelID));
 	}
 
 	OFileStream::~OFileStream() {

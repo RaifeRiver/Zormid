@@ -10,6 +10,9 @@
 
 namespace zormid::chat {
 	TextChannel::TextChannel(const ChannelID& id) : Channel(id, ChannelType::TEXT) {
+		if (needsNewSave()) {
+			return;
+		}
 		const std::string hash = util::base16::encode(static_cast<const char*>(id), 20);
 		const std::string dir = hash.substr(0, 2);
 		const std::string file = CHANNELS_DIR + dir + "/" + hash.substr(2);

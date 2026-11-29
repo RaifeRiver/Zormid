@@ -81,6 +81,14 @@
                     </button>
                 </template>
 
+                <template id="category-channel-template">
+                    <details class="category-channel">
+                    	<summary class="channel"></summary>
+
+
+                    </details>
+                </template>
+
                 <div id="channel-list-break-bottom" class="channel-list-break"></div>
 
                 <div id="user-info">
@@ -303,6 +311,12 @@
             <select id="add-channel-type">
                 <option value="0">Text</option>
                 <option value="1">Voice</option>
+                <option value="2">Category</option>
+            </select>
+
+            <label for="add-channel-parent">Parent channel:</label>
+            <select id="add-channel-parent">
+
             </select>
 
             <label for="add-channel-friends">Friends:</label>

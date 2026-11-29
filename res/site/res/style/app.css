@@ -200,12 +200,12 @@ p {
     gap: 1vh;
     overflow-y: auto;
     flex: 1;
+    margin-left: 1vw;
+    margin-right: 1vw;
 }
 
 .channel {
     background-color: var(--theme-secondary-background-color);
-    margin-left: 1vw;
-    margin-right: 1vw;
     border: var(--theme-border-color) 2px solid;
     color: var(--theme-text-color);
     font-family: var(--theme-font-family), sans-serif;
@@ -1078,6 +1078,28 @@ summary {
 #message-context-personal {
     display: flex;
     flex-direction: column;
+}
+
+summary.channel {
+    text-align: center;
+    font-size: 10pt;
+    align-content: center;
+    box-sizing: border-box;
+}
+
+.category-channel * {
+    margin-top: 0.5vh;
+    margin-left: 1vw;
+    width: calc(100% - 1vw);
+}
+
+.category-channel summary {
+    margin-left: 0;
+    width: 100%;
+}
+
+#open-friends-list {
+    margin-left: 1vw;
 }
 
 @media (orientation: portrait) {

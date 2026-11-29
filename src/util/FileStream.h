@@ -4,6 +4,7 @@
 #include <fstream>
 #include <string>
 
+#include "chat/Channel.h"
 #include "user/UserManager.h"
 
 namespace zormid::util {
@@ -21,9 +22,13 @@ namespace zormid::util {
 
 		void operator>>(int64_t& value);
 
+		void operator>>(bool& value);
+
 		void operator>>(std::string& value);
 
 		user::manager::UserID readUserID();
+
+		chat::ChannelID readChannelID();
 
 		~IFileStream();
 
@@ -50,6 +55,8 @@ namespace zormid::util {
 		void operator<<(const std::string& value);
 
 		void operator<<(const user::manager::UserID& value);
+
+		void operator<<(const chat::ChannelID& value);
 
 		[[nodiscard]] uint32_t getPosition() const {
 			return mPosition;

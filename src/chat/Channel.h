@@ -8,7 +8,7 @@
 namespace zormid::chat {
 	const std::string CHANNELS_DIR = "../data/channels/";
 	constexpr std::string CHANNEL_FILE_HEADER = "ZORMCHAN";
-	constexpr uint32_t CHANNEL_FILE_VERSION = 3;
+	constexpr uint32_t CHANNEL_FILE_VERSION = 4;
 
 	struct ChannelID {
 		ChannelID();
@@ -27,7 +27,8 @@ namespace zormid::chat {
 
 	enum class ChannelType : uint32_t {
 		TEXT = 0,
-		VOICE = 1
+		VOICE = 1,
+		CATEGORY = 2
 	};
 
 	class Channel {
@@ -56,6 +57,16 @@ namespace zormid::chat {
 			return mUsers;
 		}
 
+		[[nodiscard]] const std::optional<ChannelID>& getParent() const {
+			return mParent;
+		}
+
+		[[nodiscard]] bool needsNewSave() const {
+			return mNeedsNewSave;
+		}
+
+		void setParent(const std::optional<ChannelID>& parent);
+
 		void save();
 
 		void deleteChannel();
@@ -65,7 +76,7 @@ namespace zormid::chat {
 	protected:
 		explicit Channel(const ChannelID& id, ChannelType type);
 
-		virtual void load();
+		virtual void load_();
 
 		virtual void save_();
 
@@ -79,6 +90,7 @@ namespace zormid::chat {
 		ChannelType mType;
 		std::string mName;
 		std::vector<user::manager::UserID> mUsers;
+		std::optional<ChannelID> mParent;
 
 		void createNewSave();
 	};
