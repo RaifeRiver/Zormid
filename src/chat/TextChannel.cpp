@@ -33,12 +33,26 @@ namespace zormid::chat {
 		return index;
 	}
 
+	void TextChannel::edit(uint32_t index, const std::string& content) const {
+		if (index >= mMessageCount) {
+			return;
+		}
+		const std::string hash = util::base16::encode(static_cast<const char*>(getID()), 20);
+		const std::string file = CHANNELS_DIR + hash.substr(0, 2) + "/" + hash.substr(2);
+		util::OFileStream messageInfoFileStream(file + ".message_info.dat", true);
+		messageInfoFileStream.seek(index * (12 + user::manager::USER_ID_SIZE) + 4 + user::manager::USER_ID_SIZE);
+		util::OFileStream messageFileStream(file + ".messages.dat", true);
+		messageFileStream.seekEnd();
+		messageInfoFileStream << messageFileStream.getPosition();
+		messageFileStream << content;
+	}
+
 	std::vector<Message> TextChannel::getMessages(uint32_t startIndex, uint32_t count) const {
 		const std::string hash = util::base16::encode(static_cast<const char*>(getID()), 20);
 		const std::string file = CHANNELS_DIR + hash.substr(0, 2) + "/" + hash.substr(2);
 		util::IFileStream messageInfoFileStream(file + ".message_info.dat");
 		util::IFileStream messageFileStream(file + ".messages.dat");
-		messageInfoFileStream.seek(startIndex * (4 + user::manager::USER_ID_SIZE) + 4);
+		messageInfoFileStream.seek(startIndex * (12 + user::manager::USER_ID_SIZE) + 4);
 		std::vector<Message> messages;
 		messages.reserve(count);
 		for (uint32_t i = 0; i < count; i++) {

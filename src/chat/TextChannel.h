@@ -14,6 +14,8 @@ namespace zormid::chat {
 
 		uint32_t send(const Message& message);
 
+		void edit(uint32_t index, const std::string& content) const;
+
 		[[nodiscard]] uint32_t getMessageCount() const {
 			return mMessageCount;
 		}

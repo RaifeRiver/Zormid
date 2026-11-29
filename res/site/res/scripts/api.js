@@ -116,6 +116,11 @@ export function setCallChannelJoinedHandler(handler) {
     callChannelJoinedHandler = handler;
 }
 
+export let messageEditHandler;
+export function setMessageEditHandler(handler) {
+    messageEditHandler = handler;
+}
+
 function readString(packet, pos) {
     let size = packet.getUint32(pos, true);
     let bytes = new Uint8Array(packet.buffer, pos + 4, size);
@@ -376,6 +381,14 @@ async function processPacket(packet) {
                 let channelID = readID(view, 4, 20);
                 let userID = readID(view, 24, USER_ID_SIZE);
                 callChannelJoinedHandler(channelID, userID);
+            }
+            break;
+        case 0x12:
+            if (messageEditHandler) {
+                let channelID = readID(view, 4, 20);
+                let index = view.getUint32(24, true);
+                let content = readString(view, 28).text;
+                messageEditHandler(channelID, index, content);
             }
             break;
         default:
@@ -662,5 +675,21 @@ export function markMessagesAsRead(channelID, messageIndex) {
         view.setUint8(i + 4, channelID.charCodeAt(i));
     }
     view.setUint32(24, messageIndex, true);
+    websocket.send(buffer);
+}
+
+export function editMessage(channelID, index, content) {
+    let bytes = encoder.encode(content);
+    let buffer = new ArrayBuffer(bytes.length + 32);
+    let view = new DataView(buffer);
+    view.setUint32(0, 0x16, true);
+    for (let i = 0; i < 20; i++) {
+        view.setUint8(i + 4, channelID.charCodeAt(i));
+    }
+    view.setUint32(24, index, true);
+    view.setUint32(28, bytes.length, true);
+    for (let i = 0; i < bytes.length; i++) {
+        view.setUint8(i + 32, bytes[i]);
+    }
     websocket.send(buffer);
 }

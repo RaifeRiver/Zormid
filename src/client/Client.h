@@ -81,6 +81,8 @@ namespace zormid::client {
 
 		void processMessageReadPacket(net::http::PayloadReader& payload) const;
 
+		void processMessageEditPacket(net::http::PayloadReader& payload) const;
+
 		static void processFileUploadPacket(net::http::PayloadReader& payload) ;
 
 		void processChangeChannelUsersPacket(net::http::PayloadReader& payload) const;

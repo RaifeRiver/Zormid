@@ -213,6 +213,9 @@ namespace zormid::client {
 			case 0x15:
 				processMessageReadPacket(payload);
 				break;
+			case 0x16:
+				processMessageEditPacket(payload);
+				break;
 			default:
 				std::cout << "Unknown packet ID: " << id << std::endl;
 				break;
@@ -428,8 +431,9 @@ namespace zormid::client {
 		response << channelID;
 		response << firstMessage;
 		const uint32_t messageCount = std::min(textChannel->getMessageCount() - firstMessage, 50u);
-		response << messageCount;
-		for (const chat::Message& message : textChannel->getMessages(firstMessage, messageCount)) {
+		const std::vector<chat::Message> messages = textChannel->getMessages(firstMessage, messageCount);
+		response << static_cast<uint32_t>(messages.size());
+		for (const chat::Message& message : messages) {
 			response << message.fromID;
 			response << message.content;
 			response << message.from;
@@ -619,6 +623,40 @@ namespace zormid::client {
 				lastChannelMessage = lastMessage;
 				break;
 			}
+		}
+	}
+
+	void Client::processMessageEditPacket(net::http::PayloadReader& payload) const {
+		const chat::ChannelID channelID = payload.readChannelID();
+		const std::unique_ptr<chat::Channel> channel = chat::loadChannel(channelID);
+		const auto* textChannel = dynamic_cast<chat::TextChannel*>(channel.get());
+		if (!textChannel) {
+			return;
+		}
+		uint32_t index;
+		payload >> index;
+		if (textChannel->getMessages(index, 1)[0].fromID != mUser->getID()) {
+			return;
+		}
+		std::string content;
+		payload >> content;
+		textChannel->edit(index, content);
+		for (const user::manager::UserID& userID : textChannel->getUsers()) {
+			if (!user::manager::isActive(userID)) {
+				continue;
+			}
+			user::User& user = user::manager::loadUser(userID);
+			if (user.getActiveClients() == 0) {
+				user::manager::unloadUser(userID);
+				continue;
+			}
+			net::http::PayloadWriter messagePayload;
+			messagePayload << 0x12u;
+			messagePayload << channelID;
+			messagePayload << index;
+			messagePayload << content;
+			user.pushPayload(messagePayload.buildAllocatedPayload());
+			user::manager::unloadUser(userID);
 		}
 	}
 

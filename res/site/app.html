@@ -12,8 +12,8 @@
         <link rel="stylesheet" href="/res/style/theme.css">
         <link rel="stylesheet" href="/res/style/app.css">
 
-        <link rel="preload" href="/res/fonts/NotoSans-VariableFont_wdth,wght.ttf" as="font">
-        <link rel="preload" href="/res/fonts/NotoColorEmoji-Regular.ttf" as="font">
+        <link rel="preload" href="/res/fonts/NotoSans-VariableFont_wdth,wght.ttf" as="font" crossorigin>
+        <link rel="preload" href="/res/fonts/NotoColorEmoji-Regular.ttf" as="font" crossorigin>
 
         <link rel="stylesheet" href="/res/fontawesome/css/fontawesome.min.css">
         <link rel="stylesheet" href="/res/fontawesome/css/solid.min.css">
@@ -137,7 +137,7 @@
                     </div>
 
                     <template id="message-template">
-                        <div class="message">
+                        <div class="message message-index-holder">
                             <img class="message-avatar user-avatar" alt="Avatar">
                             <div class="message-content-container">
                                 <div class="message-info-container">
@@ -152,7 +152,7 @@
                     </template>
 
                     <template id="continuation-message-template">
-                        <div class="continuation-message">
+                        <div class="continuation-message message-index-holder">
                             <p class="message-content"></p>
                         </div>
                     </template>
@@ -379,6 +379,11 @@
 
             <button id="user-list-manage-users-confirm" class="dialog-confirm-button">Confirm</button>
             <button id="user-list-manage-users-close" class="close-button"><i class="fa-solid fa-xs fa-x"></i></button>
+        </dialog>
+
+        <dialog id="message-context-menu" class="context-menu">
+            <button id="message-context-edit">Edit</button>
+            <button id="message-context-delete">Delete</button>
         </dialog>
 
         <script type="module" src="/res/scripts/app.js"></script>

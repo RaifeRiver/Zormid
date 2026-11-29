@@ -60,6 +60,11 @@ body {
     margin: 0;
     white-space: pre-wrap;
     word-wrap: anywhere;
+    width: 100%;
+}
+
+.message-content:hover {
+    background-color: var(--theme-secondary-background-color);
 }
 
 #input-container {
@@ -784,6 +789,7 @@ a {
     flex-direction: column;
     padding-left: 5vh;
     min-height: 2vw;
+    width: 100%;
 }
 
 .message-avatar {
@@ -801,6 +807,7 @@ a {
     gap: 0.5vw;
     margin-top: 1vh;
     position: relative;
+    width: 100%;
 }
 
 .continuation-message {
@@ -1020,6 +1027,52 @@ summary {
     justify-content: center;
     align-content: center;
     vertical-align: middle;
+}
+
+.context-menu[open] {
+	position: fixed;
+    margin: 0;
+    background-color: var(--theme-secondary-background-color);
+    border-top: var(--theme-border-color) 2px solid;
+    border-left: var(--theme-border-color) 2px solid;
+    border-right: var(--theme-border-color) 2px solid;
+    border-bottom: none;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    width: 10vw;
+}
+
+.context-menu::backdrop {
+    background-color: transparent;
+}
+
+.context-menu button {
+    background-color: var(--theme-secondary-background-color);
+    border: none;
+    border-bottom: var(--theme-border-color) 2px solid;
+    color: var(--theme-text-color);
+    font-family: var(--theme-font-family), sans-serif;
+    height: 3vh;
+    outline: none;
+    font-size: 16px;
+    text-align: left;
+}
+
+.context-menu button:hover {
+    background-color: var(--theme-background-color);
+}
+
+.editing-message {
+    background-color: var(--theme-secondary-background-color);
+    color: var(--theme-text-color);
+    font-family: var(--theme-font-family), sans-serif;
+    border: var(--theme-border-color) 2px solid;
+    outline: none;
+    resize: none;
+    max-height: 50vh;
+    field-sizing: content;
+    width: 98%;
 }
 
 @media (orientation: portrait) {

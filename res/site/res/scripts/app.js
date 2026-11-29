@@ -105,6 +105,10 @@ let userSettingsClose = document.getElementById("user-settings-close");
 
 let backButton = document.getElementById("back-button");
 
+let messageContextMenu = document.getElementById("message-context-menu");
+let messageContextEdit = document.getElementById("message-context-edit");
+let messageContextDelete = document.getElementById("message-context-delete");
+
 let portraitMedia = window.matchMedia("(orientation: portrait)");
 
 let userID;
@@ -125,6 +129,7 @@ let stateSet = false;
 let callStream;
 let callConnections = {};
 let pendingICECandidates = {};
+let editingMessage;
 
 let messageScrollObserver;
 
@@ -295,6 +300,46 @@ api.setChannelInfoHandler((info) => {
 });
 api.setChannelMessagesHandler((messageInfo) => {
     if (messageInfo.channelID !== currentChannelID) {
+        return;
+    }
+    if (editingMessage === messageInfo.firstMessage) {
+        let messageElement = messageContainer.querySelector(`.message-index-holder[data-index="${editingMessage}"]`);
+        let messageContent = messageElement.querySelector(".message-content");
+        messageContent.style.display = "none";
+        let message = document.createElement("textarea");
+        message.className = "editing-message";
+        message.value = messageInfo.messages[0].content;
+        message.addEventListener("keydown", (event) => {
+            if (event.shiftKey) {
+                return;
+            }
+            if (event.key === "Enter") {
+                event.preventDefault();
+                api.editMessage(currentChannelID, messageInfo.firstMessage, message.value);
+                message.remove();
+                messageContent.style.display = "flex";
+            }
+            if (event.key === "ArrowUp") {
+                message.remove();
+                messageContent.style.display = "flex";
+                if (messageElement.previousElementSibling) {
+                    editingMessage = parseInt(messageElement.previousElementSibling.dataset.index);
+                    api.requestChannelMessages(currentChannelID, editingMessage);
+                }
+            }
+            if (event.key === "ArrowDown") {
+                message.remove();
+                messageContent.style.display = "flex";
+                if (messageElement.nextElementSibling) {
+                    editingMessage = parseInt(messageElement.nextElementSibling.dataset.index);
+                    api.requestChannelMessages(currentChannelID, editingMessage);
+                }
+                else {
+                    messageInput.focus();
+                }
+            }
+        });
+        messageContent.parentElement.appendChild(message).focus();
         return;
     }
     for (let i = 0; i < messageInfo.messages.length; i++) {
@@ -473,6 +518,13 @@ api.setCallChannelJoinedHandler((channelID, joinedID) => {
     userElement.querySelector(".voice-channel-user").dataset.id = base64.encodeURL(joinedID);
     addUserElement(joinedID, userElement);
     voiceChannelUsers.appendChild(userElement);
+});
+
+api.setMessageEditHandler((channelID, index, content) => {
+    if (channelID !== currentChannelID) {
+        return;
+    }
+    insertMessage(index, null, content, null);
 });
 
 connectionAttempts++;
@@ -689,21 +741,30 @@ function insertMessage(index, fromID, content, timestamp) {
         let child = messageContainer.children[i];
         let childIndex = parseInt(child.dataset.index);
         if (childIndex === index) {
+            if (content === "") {
+                child.remove();
+            }
+            else {
+                child.querySelector(".message-content").innerHTML = processMessageContents(content);
+            }
             return;
         }
         if (childIndex > index - 1) {
-            if (child.dataset.username === user.username) {
+            if (child.dataset.username === user?.username) {
                 nextMessageElement = child;
             }
             break;
         }
-        if (child.dataset.username === user.username) {
+        if (child.dataset.username === user?.username) {
             previousMessageElement = child;
         }
         else {
             previousMessageElement = null;
         }
         previousIndex = i;
+    }
+    if (content === "") {
+        return;
     }
     if (previousMessageElement && timestamp.getTime() - new Date(previousMessageElement.dataset.timestamp).getTime() < 300000) {
         let messageElement = document.importNode(continuationMessageTemplate.content, true);
@@ -780,6 +841,17 @@ function documentClickHandler(event) {
         fileDownloadLink.href = atob(event.target.parentElement.dataset.download);
         fileDownloadLink.download = atob(event.target.parentElement.dataset.name);
         fileDownloadLink.click();
+    }
+    if (messageContextMenu.open && !messageContextMenu.contains(event.target.parentElement)) {
+        messageContextMenu.close();
+    }
+    if (editingMessage && !event.target.matches(".editing-message")) {
+        let message = messageContainer.querySelector(".editing-message");
+        if (message) {
+            editingMessage = undefined;
+            message.parentElement.querySelector(".message-content").style.display = "block";
+            message.remove();
+        }
     }
 }
 
@@ -1050,10 +1122,59 @@ function sortFriends() {
     friendContainer.appendChild(fragment);
 }
 
+function openContextMenu(event) {
+    event.preventDefault();
+
+    let target = event.target;
+
+    if (messageContextMenu.open && !messageContextMenu.contains(target.parentElement)) {
+        messageContextMenu.close();
+        target = document.elementFromPoint(event.clientX, event.clientY);
+    }
+
+    let messageContent = target.closest(".message-content");
+    if (messageContent) {
+        messageContextMenu.style.left = `${event.clientX}px`;
+        messageContextMenu.style.top = `${event.clientY}px`;
+        messageContextMenu.dataset.index = messageContent.closest(".message-index-holder").dataset.index;
+        messageContextMenu.showModal();
+    }
+}
+
+function startEditingMessage() {
+    messageContextMenu.close();
+    editingMessage = parseInt(messageContextMenu.dataset.index);
+    api.requestChannelMessages(currentChannelID, editingMessage);
+}
+
+function documentKeydownHandler(event) {
+    if (event.key === "Escape" && editingMessage) {
+        let message = messageContainer.querySelector(".editing-message");
+        if (message) {
+            editingMessage = undefined;
+            message.parentElement.querySelector(".message-content").style.display = "block";
+            message.remove();
+        }
+    }
+}
+
+function deleteMessage() {
+    messageContextMenu.close();
+    let index = parseInt(messageContextMenu.dataset.index);
+    api.editMessage(currentChannelID, index, "");
+}
+
 messageInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !event.shiftKey) {
+    if (event.shiftKey) {
+        return;
+    }
+    if (event.key === "Enter") {
         event.preventDefault();
         sendMessage();
+    }
+    if (event.key === "ArrowUp") {
+        editingMessage = parseInt(messageContainer.lastElementChild.dataset.index);
+        api.requestChannelMessages(currentChannelID, editingMessage);
     }
 });
 messageInput.addEventListener("input", (event) => {
@@ -1081,6 +1202,8 @@ openFriendsListButton.addEventListener("click", openFriendsList);
 channelUserListButton.addEventListener("click", toggleUserList);
 
 document.addEventListener("click", documentClickHandler);
+document.addEventListener("contextmenu", openContextMenu);
+document.addEventListener("keydown", documentKeydownHandler);
 
 uploadFileButton.addEventListener("click", openUploadDialog);
 uploadFileInput.addEventListener("change", async (event) => {
@@ -1114,6 +1237,9 @@ backButton.addEventListener("click", back);
 
 joinCallButton.addEventListener("click", joinCall);
 leaveCallButton.addEventListener("click", leaveCall);
+
+messageContextEdit.addEventListener("click", startEditingMessage);
+messageContextDelete.addEventListener("click", deleteMessage);
 
 window.addEventListener("drop", (event) => event.preventDefault());
 window.addEventListener("dragover", (event) => event.preventDefault());
