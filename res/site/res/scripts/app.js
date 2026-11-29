@@ -133,7 +133,7 @@ let callStream;
 let callConnections = {};
 let pendingICECandidates = {};
 let editingMessage;
-let channelCategories = [];
+let channels = {};
 
 let messageScrollObserver;
 
@@ -207,17 +207,14 @@ api.setUsernameRequestHandler((username, userID) => {
         acceptFriendMenu.showModal();
     }
 });
-api.setChannelListRequestHandler((channels) => {
+api.setChannelListRequestHandler((list) => {
     channelList.replaceChildren();
-    channelCategories.length = 0;
     let addChannelElement = document.importNode(addChannelTemplate.content, true);
     addChannelElement.firstElementChild.dataset.unreadMessages = String(Number.MAX_SAFE_INTEGER)
     channelList.appendChild(addChannelElement);
     document.getElementById("add-channel").addEventListener("click", openAddChannelMenu);
-    for (let channel of channels) {
-        if (channel.channelType === CHANNEL_TYPE_CATEGORY) {
-            channelCategories.push(channel);
-        }
+    for (let channel of list) {
+        channels[channel.channelID] = channel;
         if (!channel.parent) {
             addChannel(channel);
         }
@@ -257,37 +254,47 @@ api.setChannelInfoHandler((info) => {
     manageUsersElement.querySelector("#user-list-manage-users").addEventListener("click", manageChannelUsers);
     userListContainer.appendChild(manageUsersElement);
     userListManageUsersUsers.replaceChildren();
-    for (let user of info.users) {
-        let userElement = userListUserTemplate.content.cloneNode(true);
-        userElement.querySelector(".user-list-avatar").src = user.avatar;
-        userElement.querySelector(".user-list-username").textContent = user.username;
-        addUserElement(user.userID, userElement.firstElementChild);
-        userListContainer.appendChild(userElement);
-        let manageElement = addChannelFriendTemplate.content.cloneNode(true);
-        manageElement.querySelector(".add-channel-friend-name").textContent = user.username;
-        let manageButton = manageElement.querySelector(".add-channel-friend-button");
-        manageButton.textContent = "Remove";
-        manageButton.addEventListener("click", (e) => {
-            e.target.textContent = e.target.textContent === "Add" ? "Remove" : "Add";
-        });
-        manageElement.firstElementChild.dataset.id = base64.encodeURL(user.userID);
-        addUserElement(user.userID, manageElement.firstElementChild);
-        userListManageUsersUsers.appendChild(manageElement);
-        setUserInfo(user.userID, user);
-    }
-    for (let user of friends) {
-        if (info.users.map(user => user.userID).includes(user.userID)) {
-            continue;
+    let currentChannel = info;
+    while (currentChannel.parent) {
+        let channel = channels[currentChannel.parent];
+        if (!channel) {
+            break;
         }
-        let manageElement = addChannelFriendTemplate.content.cloneNode(true);
-        manageElement.querySelector(".add-channel-friend-name").textContent = user.username;
-        let manageButton = manageElement.querySelector(".add-channel-friend-button");
-        manageButton.textContent = "Add";
-        manageButton.addEventListener("click", (e) => {
-            e.target.textContent = e.target.textContent === "Add" ? "Remove" : "Add";
-        });
-        manageElement.firstElementChild.dataset.id = base64.encodeURL(user.userID);
-        userListManageUsersUsers.appendChild(manageElement);
+        currentChannel = channel;
+    }
+    if (currentChannel.users) {
+        for (let user of currentChannel.users) {
+            let userElement = userListUserTemplate.content.cloneNode(true);
+            userElement.querySelector(".user-list-avatar").src = user.avatar;
+            userElement.querySelector(".user-list-username").textContent = user.username;
+            addUserElement(user.userID, userElement.firstElementChild);
+            userListContainer.appendChild(userElement);
+            let manageElement = addChannelFriendTemplate.content.cloneNode(true);
+            manageElement.querySelector(".add-channel-friend-name").textContent = user.username;
+            let manageButton = manageElement.querySelector(".add-channel-friend-button");
+            manageButton.textContent = "Remove";
+            manageButton.addEventListener("click", (e) => {
+                e.target.textContent = e.target.textContent === "Add" ? "Remove" : "Add";
+            });
+            manageElement.firstElementChild.dataset.id = base64.encodeURL(user.userID);
+            addUserElement(user.userID, manageElement.firstElementChild);
+            userListManageUsersUsers.appendChild(manageElement);
+            setUserInfo(user.userID, user);
+        }
+        for (let user of friends) {
+            if (info.users.map(user => user.userID).includes(user.userID)) {
+                continue;
+            }
+            let manageElement = addChannelFriendTemplate.content.cloneNode(true);
+            manageElement.querySelector(".add-channel-friend-name").textContent = user.username;
+            let manageButton = manageElement.querySelector(".add-channel-friend-button");
+            manageButton.textContent = "Add";
+            manageButton.addEventListener("click", (e) => {
+                e.target.textContent = e.target.textContent === "Add" ? "Remove" : "Add";
+            });
+            manageElement.firstElementChild.dataset.id = base64.encodeURL(user.userID);
+            userListManageUsersUsers.appendChild(manageElement);
+        }
     }
     if (info.channelType === api.CHANNEL_TYPE_TEXT) {
         api.markMessagesAsRead(currentChannelID, info.messageCount);
@@ -682,10 +689,13 @@ function openAddChannelMenu() {
         addChannelFriends.appendChild(friendElement);
     }
     addChannelParent.innerHTML = "<option value=\"none\">None</option>";
-    for (let category of channelCategories) {
+    for (let channel of Object.values(channels)) {
+        if (channel.channelType !== api.CHANNEL_TYPE_CATEGORY) {
+            continue;
+        }
         let parentElement = document.createElement("option");
-        parentElement.textContent = category.channelName;
-        parentElement.value = base64.encodeURL(category.channelID);
+        parentElement.textContent = channel.channelName;
+        parentElement.value = base64.encodeURL(channel.channelID);
         addChannelParent.appendChild(parentElement);
     }
     addChannelMenu.showModal();
@@ -1023,7 +1033,7 @@ function removeUserElement(id, element) {
     elements.splice(elements.indexOf(element), 1);
 }
 
-function addChannel(channel) {console.info(channel);
+function addChannel(channel) {
     let containerElement = channelList;
     if (channel.parent) {
         containerElement = channelList.querySelector(`[data-id="${base64.encodeURL(channel.parent)}"]`);
