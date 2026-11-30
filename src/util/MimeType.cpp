@@ -1,7 +1,10 @@
 #include "MimeType.h"
 
+#include "StringHelper.h"
+
 namespace zormid::util {
-	std::string getMimeType(const std::string& name) {
+	std::string getMimeType(std::string name) {
+		name = string::toLower(name);
 		if (name.ends_with(".css")) {
 			return "text/css";
 		}
