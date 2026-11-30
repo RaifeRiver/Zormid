@@ -13,6 +13,7 @@ It is designed for chatting to friends in real time over the internet.
  - Channels with multiple users
  - File uploads with configurable limits
  - Voice calls with multiple users
+ - Group channels into nestable categories
 
 ## Limitations
  - Requires Linux server
