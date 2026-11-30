@@ -693,48 +693,77 @@ namespace zormid::client {
 	}
 
 	void Client::processChangeChannelUsersPacket(net::http::PayloadReader& payload) const {
-		const chat::ChannelID channelID = payload.readChannelID();
-		const std::unique_ptr<chat::Channel> channel = chat::loadChannel(channelID);
+		std::unique_ptr<chat::Channel> channel = chat::loadChannel(payload.readChannelID());
+		while (channel->getParent()) {
+			channel = chat::loadChannel(*channel->getParent());
+		}
 		uint32_t userCount;
 		payload >> userCount;
 		std::vector<user::manager::UserID> oldUsers = channel->getUsers();
+		std::function<void(chat::Channel*, user::User&)> addUser = [this, &addUser](chat::Channel* c, user::User& user) {
+			c->addUser(user.getID());
+			if (user.getActiveClients() != 0) {
+				net::http::PayloadWriter response;
+				response << 0xAu;
+				sendExtendedChannel(response, c);
+				user.pushPayload(response.buildAllocatedPayload());
+			}
+			user.getChannels().push_back({.id = c->getID()});
+			if (c->getType() == chat::ChannelType::CATEGORY) {
+				for (const chat::ChannelID& subchannelID: dynamic_cast<chat::CategoryChannel*>(c)->getSubchannels()) {
+					std::unique_ptr<chat::Channel> subchannel = chat::loadChannel(subchannelID);
+					addUser(subchannel.get(), user);
+				}
+			}
+		};
 		for (uint32_t i = 0; i < userCount; i++) {
 			user::manager::UserID userID = payload.readUserID();
 			if (auto it = std::ranges::find(oldUsers, userID); it == oldUsers.end()) {
-				channel->addUser(userID);
 				user::User& user = user::manager::loadUser(userID);
-				if (user.getActiveClients() != 0) {
-					net::http::PayloadWriter response;
-					response << 0xAu;
-					sendExtendedChannel(response, channel.get());
-					user.pushPayload(response.buildAllocatedPayload());
-				}
-				user.getChannels().push_back({.id = channelID});
+				addUser(channel.get(), user);
 				user::manager::unloadUser(userID);
 			}
 			else {
 				oldUsers.erase(it);
 			}
 		}
-		for (const user::manager::UserID& userID : oldUsers) {
-			channel->removeUser(userID);
-			user::User& user = user::manager::loadUser(userID);
+		std::function<void(chat::Channel*, user::User&)> removeUser = [&removeUser](chat::Channel* c, user::User& user) {
+			c->removeUser(user.getID());
 			if (user.getActiveClients() != 0) {
 				net::http::PayloadWriter response;
 				response << 0xBu;
-				response << channelID;
+				response << c->getID();
 				user.pushPayload(response.buildAllocatedPayload());
 			}
 			std::vector<user::UserChannel>& channels = user.getChannels();
 			for (uint32_t i = 0; i < channels.size(); i++) {
-				if (channels[i].id == channelID) {
+				if (channels[i].id == c->getID()) {
 					channels.erase(channels.begin() + i--);
 				}
 			}
+			if (c->getType() == chat::ChannelType::CATEGORY) {
+				for (const chat::ChannelID& subchannelID: dynamic_cast<chat::CategoryChannel*>(c)->getSubchannels()) {
+					std::unique_ptr<chat::Channel> subchannel = chat::loadChannel(subchannelID);
+					removeUser(subchannel.get(), user);
+				}
+			}
+		};
+		for (const user::manager::UserID& userID : oldUsers) {
+			user::User& user = user::manager::loadUser(userID);
+			removeUser(channel.get(), user);
 			user::manager::unloadUser(userID);
 		}
 		if (channel->getUsers().empty()) {
-			channel->deleteChannel();
+			std::function<void(chat::Channel*)> deleteChannel = [&deleteChannel](chat::Channel* c) {
+				if (c->getType() == chat::ChannelType::CATEGORY) {
+					for (const chat::ChannelID& subchannelID: dynamic_cast<chat::CategoryChannel*>(c)->getSubchannels()) {
+						std::unique_ptr<chat::Channel> subchannel = chat::loadChannel(subchannelID);
+						deleteChannel(subchannel.get());
+					}
+				}
+				c->deleteChannel();
+			};
+			deleteChannel(channel.get());
 		}
 		else {
 			for (const user::manager::UserID& userID : channel->getUsers()) {

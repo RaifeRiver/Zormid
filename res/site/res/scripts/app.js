@@ -237,6 +237,7 @@ api.setChannelInfoHandler((info) => {
     if (info.channelID !== currentChannelID) {
         return;
     }
+    channels[info.channelID] = info;
     document.title = `Zormid - ${info.channelName}`;
     channelName.textContent = info.channelName;
     if (info.channelType === api.CHANNEL_TYPE_VOICE) {
@@ -282,7 +283,7 @@ api.setChannelInfoHandler((info) => {
             setUserInfo(user.userID, user);
         }
         for (let user of friends) {
-            if (info.users.map(user => user.userID).includes(user.userID)) {
+            if (currentChannel.users.map(user => user.userID).includes(user.userID)) {
                 continue;
             }
             let manageElement = addChannelFriendTemplate.content.cloneNode(true);
@@ -410,13 +411,18 @@ api.setSessionsRequestHandler((sessions) => {
 
 api.setUserInfoHandler((info) => setUserInfo(info.userID, info));
 
-api.setChannelAddHandler(addChannel);
+api.setChannelAddHandler((channel) => {
+    channels[channel.channelID] = channel;
+    addChannel(channel);
+    sortChannels();
+});
 
 api.setChannelRemoveHandler((channelID) => {
     if (channelID === currentChannelID) {
         openFriendsList();
     }
-    channelList.querySelector(`[data-id="${base64.encodeURL(channelID)}"]`).remove();
+    delete channels[channelID];
+    channelList.querySelector(`[data-id="${base64.encodeURL(channelID)}"]`)?.remove();
 });
 
 api.setUserTypingChangeHandler((info) => {
@@ -1038,7 +1044,11 @@ function addChannel(channel) {
     if (channel.parent) {
         containerElement = channelList.querySelector(`[data-id="${base64.encodeURL(channel.parent)}"]`);
     }
+    let alreadyExists = channelList.querySelector(`[data-id="${base64.encodeURL(channel.channelID)}"]`) !== null;
     if (channel.channelType !== CHANNEL_TYPE_CATEGORY) {
+        if (alreadyExists) {
+            return;
+        }
         let channelElement = document.importNode(channelTemplate.content, true).firstElementChild;
         channelElement.textContent = channel.channelName;
         if (channel.channelType === api.CHANNEL_TYPE_TEXT) {
@@ -1057,11 +1067,13 @@ function addChannel(channel) {
         containerElement.appendChild(channelElement);
     }
     else {
-        let channelElement = document.importNode(categoryChannelTemplate.content, true).firstElementChild;
-        channelElement.querySelector(".channel").textContent = channel.channelName;
-        channelElement.dataset.id = base64.encodeURL(channel.channelID);
-        channelElement.dataset.type = channel.channelType;
-        containerElement.appendChild(channelElement);
+        if (!alreadyExists) {
+            let channelElement = document.importNode(categoryChannelTemplate.content, true).firstElementChild;
+            channelElement.querySelector(".channel").textContent = channel.channelName;
+            channelElement.dataset.id = base64.encodeURL(channel.channelID);
+            channelElement.dataset.type = channel.channelType;
+            containerElement.appendChild(channelElement);
+        }
         for (let subchannel of channel.subchannels) {
             addChannel(subchannel);
         }
