@@ -113,6 +113,7 @@ let messageContextEdit = document.getElementById("message-context-edit");
 let messageContextDelete = document.getElementById("message-context-delete");
 
 let portraitMedia = window.matchMedia("(orientation: portrait)");
+let browserDarkTheme = window.matchMedia("(prefers-color-scheme: dark)");
 
 let userID;
 let currentChannelID;
@@ -138,8 +139,8 @@ let channels = {};
 let messageScrollObserver;
 
 let currentTheme = localStorage.getItem("theme") || "sync";
-document.documentElement.setAttribute("data-theme", currentTheme);
 userSettingsAppearanceTheme.value = currentTheme;
+updateTheme();
 
 api.setConnectHandler(() => {
     if (connected) {
@@ -935,10 +936,19 @@ function changeUsernameFromSettings() {
     }
 }
 
+function updateTheme() {
+    let theme = localStorage.getItem("theme") || "sync";
+    if (theme === "sync") {
+        theme = browserDarkTheme.matches ? "dark" : "light";
+    }
+    document.documentElement.setAttribute("data-theme", theme);
+    document.querySelector("meta[name=\"color-scheme\"]").content = `only ${theme}`;
+}
+
 function changeThemeFromSettings() {
     let theme = userSettingsAppearanceTheme.value;
-    document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("theme", theme);
+    updateTheme();
 }
 
 function manageChannelUsers() {
@@ -1321,3 +1331,5 @@ portraitMedia.addEventListener("change", (event) => {
 if (portraitMedia.matches) {
     changeToPortrait();
 }
+
+browserDarkTheme.addEventListener("change", updateTheme);
