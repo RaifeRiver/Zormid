@@ -77,7 +77,7 @@ namespace zormid {
 				mClients.push_back(std::make_unique<client::Client>(std::make_unique<net::http::WebSocket>(std::move(client), request)));
 				return;
 			}
-			if (request.path.starts_with("/app/")) {
+			if (request.path == "/app" || request.path.starts_with("/app/")) {
 				site::app(request, response);
 				response.write(*client);
 				client->close();
@@ -89,7 +89,7 @@ namespace zormid {
 				client->close();
 				return;
 			}
-			if (request.path.starts_with("/friend/")) {
+			if (request.path.starts_with("/f/")) {
 				response.statusCode = 302;
 				response.statusMessage = "Found";
 				response.headers["Location"] = "/app/";
@@ -98,7 +98,7 @@ namespace zormid {
 				client->close();
 				return;
 			}
-			if (request.path.starts_with("/upload/")) {
+			if (request.path.starts_with("/u/")) {
 				std::string dir = "../data/uploads/" + request.path.substr(8, 2);
 				if (!std::filesystem::is_directory(dir)) {
 					write404Message(client);

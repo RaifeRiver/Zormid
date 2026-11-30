@@ -390,7 +390,7 @@ api.setTimeoutHandler(() => {
 });
 
 api.setUploadFailedHandler((id, message) => {
-    messageInput.value = messageInput.value.replace(new RegExp(`!\\[.*?]\\(${window.location.origin}/upload/${id}\\)`, "g"), "");
+    messageInput.value = messageInput.value.replace(new RegExp(`!\\[.*?]\\(${window.location.origin}/u/${id}\\)`, "g"), "");
     window.requestAnimationFrame(() => alert(`Upload failed: ${message}`));
 });
 
@@ -605,7 +605,7 @@ function tryDeprecatedFriendURLCopy() {
 }
 
 function openAddFriendMenu() {
-    addFriendURL.innerHTML = `<span>${window.location.origin}/friend/${base64.encodeURL(userID)}</span><button id="copy-url-button" class="copy-button">Copy</button>`;
+    addFriendURL.innerHTML = `<span>${window.location.origin}/f/${base64.encodeURL(userID)}</span><button id="copy-url-button" class="copy-button">Copy</button>`;
     addFriendMenu.showModal();
     addFriendCopyURL = document.getElementById("copy-url-button");
     addFriendCopyURL.addEventListener("click", () => {
@@ -654,7 +654,7 @@ function changeChannel(channelID) {
         return;
     }
     let encodedChannelID = base64.encodeURL(channelID);
-    history.pushState({channel: channelID}, "", `/app/channel/${encodedChannelID}`);
+    history.pushState({channel: channelID}, "", `/app/c/${encodedChannelID}`);
     let type = parseInt(channelList.querySelector(`[data-id="${encodedChannelID}"]`).dataset.type);
     if (!currentChannelID) {
         friendListContainer.style.display = "none";
@@ -988,7 +988,7 @@ function setState(state) {
 async function uploadMessageFiles(files) {
     for (let file of files) {
         let id = await api.uploadFile(file);
-        messageInput.setRangeText(`![${file.name}](${window.location.origin}/upload/${id})`, messageInput.selectionStart, messageInput.selectionEnd, "end");
+        messageInput.setRangeText(`![${file.name}](${window.location.origin}/u/${id})`, messageInput.selectionStart, messageInput.selectionEnd, "end");
     }
 }
 
@@ -1004,7 +1004,7 @@ function openChangeAvatarDialog() {
 
 async function uploadAvatarFile(file) {
     let id = await api.uploadFile(file);
-    let url = `${window.location.origin}/upload/${id}`;
+    let url = `${window.location.origin}/u/${id}`;
     api.setAvatar(url);
     userAvatar.src = url;
     userSettingsProfileAvatar.src = url;
