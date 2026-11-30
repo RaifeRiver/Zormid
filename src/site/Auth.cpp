@@ -162,6 +162,7 @@ namespace zormid::site {
 				if (!user::manager::verify(*userID, *password)) {
 					response.statusCode = 401;
 					response.statusMessage = "Unauthorized";
+					response.headers["Content-Type"] = "text/html";
 					response.body = getPage("Login", "Incorrect password");
 					return;
 				}
