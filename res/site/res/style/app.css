@@ -636,7 +636,7 @@ a {
 }
 
 .message-content img {
-    width: 40vw;
+    width: 15vw;
 }
 
 .message-content :is(h1, h2, h3, h4, h5, h6) {
