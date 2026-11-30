@@ -98,13 +98,13 @@ namespace zormid {
 				client->close();
 				return;
 			}
-			if (request.path.starts_with("/u/")) {
-				std::string dir = "../data/uploads/" + request.path.substr(8, 2);
+			if (bool startsWithU = request.path.starts_with("/u/"); startsWithU || request.path.starts_with("/upload/")) {
+				std::string dir = "../data/uploads/" + request.path.substr(startsWithU ? 3 : 8, 2);
 				if (!std::filesystem::is_directory(dir)) {
 					write404Message(client);
 					return;
 				}
-				std::string file = dir + "/" + request.path.substr(10);
+				std::string file = dir + "/" + request.path.substr(startsWithU ? 5 : 10);
 				if (!std::filesystem::exists(file)) {
 					write404Message(client);
 					return;
