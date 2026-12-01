@@ -23,6 +23,8 @@ let voiceControlsContainer = document.getElementById("voice-controls-container")
 let leaveCallButton = document.getElementById("voice-controls-leave");
 let voiceChannelUsers = document.getElementById("voice-channel-users");
 let voiceChannelUserTemplate = document.getElementById("voice-channel-user-template");
+let muteCallButton = document.getElementById("voice-controls-mute");
+let deafenCallButton = document.getElementById("voice-controls-deafen");
 
 let sendButton = document.getElementById("send-button");
 
@@ -135,6 +137,7 @@ let callConnections = {};
 let pendingICECandidates = {};
 let editingMessage;
 let channels = {};
+let callDeafened = false;
 
 let messageScrollObserver;
 
@@ -456,13 +459,7 @@ api.setUserTypingChangeHandler((info) => {
 
 api.setCallJoinedHandler(async (joinedID) => {
     let connection = new RTCPeerConnection({iceServers: [{urls: "stun:stun.cloudflare.com:3478"}, {urls: "turn:free.expressturn.com:3478", username: "000000002111055202", credential: "+RFLZyMU/RHslWGpjuF6JyT4xt8="}]});
-    connection.addEventListener("track", (event) => {
-        let audioElement = document.createElement("audio");
-        audioElement.autoplay = true;
-        audioElement.srcObject = event.streams[0];
-        audioElement.style.display = "none";
-        document.body.appendChild(audioElement);
-    });
+    connection.addEventListener("track", createCallAudio);
     for (let track of callStream.getTracks()) {
         connection.addTrack(track, callStream);
     }
@@ -488,12 +485,7 @@ api.setCallOfferHandler(async (offer, response, fromID) => {
                 api.sendCallCandidate(fromID, event.candidate);
             }
         });
-        connection.addEventListener("track", (event) => {
-            let audioElement = document.createElement("audio");
-            audioElement.autoplay = true;
-            audioElement.srcObject = event.streams[0];
-            document.body.appendChild(audioElement);
-        });
+        connection.addEventListener("track", createCallAudio);
         for (let track of callStream.getTracks()) {
             connection.addTrack(track, callStream);
         }
@@ -1122,6 +1114,7 @@ function joinCall() {
         }
     }).then((stream) => {
         callStream = stream;
+        callDeafened = false;
         joinCallButton.style.display = "none";
         voiceControlsContainer.style.display = "flex";
         let userElement = voiceChannelUserTemplate.content.cloneNode(true);
@@ -1148,7 +1141,10 @@ function leaveCall() {
     }
     callConnections = {};
     pendingICECandidates = {};
-    voiceChannelUsers.querySelector(`[data-id=${base64.encodeURL(userID)}]`).remove();
+    voiceChannelUsers.querySelector(`[data-id="${base64.encodeURL(userID)}"]`).remove();
+    for (let audio of document.getElementsByClassName("call-audio")) {
+        audio.remove();
+    }
     api.leaveCall();
 }
 
@@ -1240,6 +1236,39 @@ function deleteMessage() {
     api.editMessage(currentChannelID, index, "");
 }
 
+function createCallAudio(event) {
+    let audioElement = document.createElement("audio");
+    audioElement.autoplay = true;
+    audioElement.srcObject = event.streams[0];
+    audioElement.style.display = "none";
+    audioElement.className = "call-audio";
+    document.body.appendChild(audioElement);
+}
+
+function toggleCallMute() {
+    let track = callStream.getAudioTracks()[0];
+    track.enabled = !track.enabled;
+    if (track.enabled) {
+        muteCallButton.innerHTML = "<i class=\"fa-solid fa-lg fa-microphone\"></i>";
+    }
+    else {
+        muteCallButton.innerHTML = "<i class=\"fa-solid fa-lg fa-microphone-slash\"></i>";
+    }
+}
+
+function toggleCallDeafen() {
+    callDeafened = !callDeafened;
+    for (let audio of document.getElementsByClassName("call-audio")) {
+        audio.muted = callDeafened;
+    }
+    if (callDeafened) {
+        deafenCallButton.innerHTML = "<span class=\"fa-stack\" style=\"width: 1.25em;\"><i class=\"fa-solid fa-lg fa-stack-1x fa-headphones fa-headphones\"></i><i class=\"fa-solid fa-lg fa-stack-1x fa-headphones fa-slash\" style=\"text-shadow: -1px 1px var(--theme-background-color);\"></i></span>";
+    }
+    else {
+        deafenCallButton.innerHTML = "<i class=\"fa-solid fa-lg fa-headphones\"></i>";
+    }
+}
+
 messageInput.addEventListener("keydown", (event) => {
     if (event.shiftKey) {
         return;
@@ -1313,6 +1342,8 @@ backButton.addEventListener("click", back);
 
 joinCallButton.addEventListener("click", joinCall);
 leaveCallButton.addEventListener("click", leaveCall);
+muteCallButton.addEventListener("click", toggleCallMute);
+deafenCallButton.addEventListener("click", toggleCallDeafen);
 
 messageContextEdit.addEventListener("click", startEditingMessage);
 messageContextDelete.addEventListener("click", deleteMessage);
