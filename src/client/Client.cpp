@@ -318,6 +318,9 @@ namespace zormid::client {
 
 	void Client::processUsernameRequestPacket(net::http::PayloadReader& payload) const {
 		const user::manager::UserID userID = payload.readUserID();
+		if (!user::manager::exists(userID)) {
+			return;
+		}
 		user::User& user = user::manager::loadUser(userID);
 		const std::string& username = user.getUsername();
 		net::http::PayloadWriter response;
