@@ -358,6 +358,7 @@ p {
 }
 
 .channel-container {
+    min-width: 0;
     min-height: 0;
     display: flex;
     flex-direction: column;
@@ -423,13 +424,13 @@ p {
     gap: 1vh;
 }
 
-.user-list-user, .voice-channel-user {
+.user-list-user {
     display: flex;
     flex-direction: row;
     gap: 1vw;
 }
 
-.user-list-username, .voice-channel-user-username {
+.user-list-username {
     color: var(--theme-text-color);
     font-family: var(--theme-font-family), sans-serif;
     align-self: center;
@@ -816,7 +817,7 @@ a {
     margin-left: 5vh;
 }
 
-.friend-avatar, .user-list-avatar, .voice-channel-user-avatar {
+.friend-avatar, .user-list-avatar {
     height: 4vh;
     aspect-ratio: 1/1;
     border-radius: 50%;
@@ -939,9 +940,10 @@ summary {
 }
 
 #voice-channel-users {
-    overflow-y: scroll;
-    display: flex;
-    flex-direction: column;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1vw;
 }
 
 #voice-channel-container {
@@ -1098,6 +1100,32 @@ summary.channel {
 .category-channel summary {
     margin-left: 0;
     width: 100%;
+}
+
+.voice-channel-user {
+    aspect-ratio: 16/9;
+    border: var(--theme-border-color) 2px solid;
+    display: flex;
+    position: relative;
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+.voice-channel-user-avatar {
+    height: 8vh;
+    aspect-ratio: 1/1;
+    border-radius: 50%;
+    margin: auto;
+    object-fit: cover;
+    object-position: center;
+}
+
+.voice-channel-user-username {
+    color: var(--theme-text-color);
+    font-family: var(--theme-font-family), sans-serif;
+    position: absolute;
+    bottom: 5px;
+    left: 5px;
 }
 
 @media (orientation: portrait) {
