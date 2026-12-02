@@ -585,6 +585,10 @@ function tryDeprecatedFriendURLCopy() {
         textArea.select();
         if (document.execCommand("copy")) {
             addFriendMenu.removeChild(textArea);
+            addFriendCopyURL.textContent = "Copied";
+            setTimeout(() => {
+                addFriendCopyURL.textContent = "Copy";
+            }, 2000);
             return;
         }
         addFriendMenu.removeChild(textArea);
@@ -602,7 +606,12 @@ function openAddFriendMenu() {
     addFriendCopyURL = document.getElementById("copy-url-button");
     addFriendCopyURL.addEventListener("click", () => {
         if (navigator.clipboard) {
-            navigator.clipboard.writeText(addFriendURL.innerText.substring(0, addFriendURL.innerText.length - 4)).catch(() => {
+            navigator.clipboard.writeText(addFriendURL.innerText.substring(0, addFriendURL.innerText.length - 4)).then(() => {
+                addFriendCopyURL.textContent = "Copied";
+                setTimeout(() => {
+                    addFriendCopyURL.textContent = "Copy";
+                }, 2000);
+            }).catch(() => {
                 tryDeprecatedFriendURLCopy();
             });
         }
