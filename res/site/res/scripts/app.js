@@ -1242,6 +1242,7 @@ function createCallAudio(event) {
     audioElement.srcObject = event.streams[0];
     audioElement.style.display = "none";
     audioElement.className = "call-audio";
+    audioElement.muted = callDeafened;
     document.body.appendChild(audioElement);
 }
 
