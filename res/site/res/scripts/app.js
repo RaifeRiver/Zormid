@@ -25,6 +25,7 @@ let voiceChannelUsers = document.getElementById("voice-channel-users");
 let voiceChannelUserTemplate = document.getElementById("voice-channel-user-template");
 let muteCallButton = document.getElementById("voice-controls-mute");
 let deafenCallButton = document.getElementById("voice-controls-deafen");
+let videoCallButton = document.getElementById("voice-controls-video");
 
 let sendButton = document.getElementById("send-button");
 
@@ -133,6 +134,7 @@ let connected = false;
 let typing = false;
 let stateSet = false;
 let callStream;
+let videoStream;
 let callConnections = {};
 let pendingICECandidates = {};
 let editingMessage;
@@ -459,9 +461,14 @@ api.setUserTypingChangeHandler((info) => {
 
 api.setCallJoinedHandler(async (joinedID) => {
     let connection = new RTCPeerConnection({iceServers: [{urls: "stun:stun.cloudflare.com:3478"}, {urls: "turn:free.expressturn.com:3478", username: "000000002111055202", credential: "+RFLZyMU/RHslWGpjuF6JyT4xt8="}]});
-    connection.addEventListener("track", createCallAudio);
+    connection.addEventListener("track", (event) => createCallTrack(event, joinedID));
     for (let track of callStream.getTracks()) {
         connection.addTrack(track, callStream);
+    }
+    if (videoStream) {
+        for (let track of videoStream.getTracks()) {
+            connection.addTrack(track, videoStream);
+        }
     }
     let offer = await connection.createOffer();
     await connection.setLocalDescription(offer);
@@ -479,20 +486,28 @@ api.setCallOfferHandler(async (offer, response, fromID) => {
         await callConnections[fromID].setRemoteDescription(offer);
     }
     else {
-        let connection = new RTCPeerConnection({iceServers: [{urls: "stun:stun.cloudflare.com:3478"}, {urls: "turn:free.expressturn.com:3478", username: "000000002111055202", credential: "+RFLZyMU/RHslWGpjuF6JyT4xt8="}]});
-        connection.addEventListener("icecandidate", (event) => {
-            if (event.candidate) {
-                api.sendCallCandidate(fromID, event.candidate);
+        let connection = callConnections[fromID];
+        if (!connection) {
+            connection = new RTCPeerConnection({iceServers: [{urls: "stun:stun.cloudflare.com:3478"}, {urls: "turn:free.expressturn.com:3478", username: "000000002111055202", credential: "+RFLZyMU/RHslWGpjuF6JyT4xt8="}]});
+            connection.addEventListener("icecandidate", (event) => {
+                if (event.candidate) {
+                    api.sendCallCandidate(fromID, event.candidate);
+                }
+            });
+            connection.addEventListener("track", (event) => createCallTrack(event, fromID));
+            for (let track of callStream.getTracks()) {
+                connection.addTrack(track, callStream);
             }
-        });
-        connection.addEventListener("track", createCallAudio);
-        for (let track of callStream.getTracks()) {
-            connection.addTrack(track, callStream);
+            if (videoStream) {
+                for (let track of videoStream.getTracks()) {
+                    connection.addTrack(track, videoStream);
+                }
+            }
+            callConnections[fromID] = connection;
         }
         await connection.setRemoteDescription(offer);
         let localOffer = await connection.createAnswer();
         await connection.setLocalDescription(localOffer);
-        callConnections[fromID] = connection;
         api.sendCallOffer(fromID, localOffer, true);
     }
     if (pendingICECandidates[fromID]) {
@@ -1145,6 +1160,12 @@ function leaveCall() {
     for (let track of callStream.getTracks()) {
         track.stop();
     }
+    if (videoStream) {
+        for (let track of videoStream.getTracks()) {
+            track.stop();
+        }
+        videoStream = undefined;
+    }
     for (let connection of Object.values(callConnections)) {
         connection.close();
     }
@@ -1153,6 +1174,9 @@ function leaveCall() {
     voiceChannelUsers.querySelector(`[data-id="${base64.encodeURL(userID)}"]`).remove();
     for (let audio of document.getElementsByClassName("call-audio")) {
         audio.remove();
+    }
+    for (let video of document.getElementsByClassName("call-video")) {
+        video.remove();
     }
     api.leaveCall();
 }
@@ -1279,6 +1303,73 @@ function toggleCallDeafen() {
     }
 }
 
+async function toggleVideoCall() {
+    if (videoStream) {
+        videoCallButton.innerHTML = "<i class=\"fa-solid fa-lg fa-video\"></i>";
+        for (let [user, connection] of Object.entries(callConnections)) {
+            for (let track of videoStream.users[user]) {
+                connection.removeTrack(track);
+            }
+            let offer = await connection.createOffer();
+            await connection.setLocalDescription(offer);
+            api.sendCallOffer(user, offer, false);
+        }
+        for (let track of videoStream.getTracks()) {
+            track.stop();
+        }
+        videoStream = undefined;
+    }
+    else {
+        navigator.mediaDevices.getUserMedia({
+            video: true
+        }).then(async (stream) => {
+            videoStream = stream;
+            videoStream.users = [];
+            for (let [user, connection] of Object.entries(callConnections)) {
+                videoStream.users[user] = [];
+                for (let track of videoStream.getTracks()) {
+                    videoStream.users[user].push(connection.addTrack(track, videoStream));
+                }
+                let offer = await connection.createOffer();
+                await connection.setLocalDescription(offer);
+                api.sendCallOffer(user, offer, false);
+            }
+            videoCallButton.innerHTML = "<i class=\"fa-solid fa-lg fa-video-slash\"></i>";
+        }).catch((error) => {
+            alert(`Failed to start video, ensure the page has the camera permission: ${error}`);
+        });
+    }
+}
+
+function createCallVideo(event, user) {
+    let videoElement = document.createElement("video");
+    videoElement.autoplay = true;
+    videoElement.playsInline = true;
+    videoElement.srcObject = event.streams[0];
+    videoElement.className = "call-video";
+    let userElement = voiceChannelUsers.querySelector(`[data-id="${base64.encodeURL(user)}"]`);
+    let avatarElement = userElement.querySelector(".voice-channel-user-avatar");
+    avatarElement.style.display = "none";
+    userElement.appendChild(videoElement);
+    event.streams[0].addEventListener("removetrack", () => {
+        videoElement.remove();
+        avatarElement.style.display = "inline";
+    });
+}
+
+function createCallTrack(event, user) {
+    let kind = event.track.kind;
+    if (kind === "video") {
+        createCallVideo(event, user);
+    }
+    else if (kind === "audio") {
+        createCallAudio(event);
+    }
+    else {
+        console.warn(`Unknown call track type: ${kind}`);
+    }
+}
+
 messageInput.addEventListener("keydown", (event) => {
     if (event.shiftKey) {
         return;
@@ -1354,6 +1445,7 @@ joinCallButton.addEventListener("click", joinCall);
 leaveCallButton.addEventListener("click", leaveCall);
 muteCallButton.addEventListener("click", toggleCallMute);
 deafenCallButton.addEventListener("click", toggleCallDeafen);
+videoCallButton.addEventListener("click", toggleVideoCall);
 
 messageContextEdit.addEventListener("click", startEditingMessage);
 messageContextDelete.addEventListener("click", deleteMessage);
