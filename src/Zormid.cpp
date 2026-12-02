@@ -93,7 +93,7 @@ namespace zormid {
 				response.statusCode = 302;
 				response.statusMessage = "Found";
 				response.headers["Location"] = "/app/";
-				response.headers["Set-Cookie"] = "add-friend=" + std::string(request.path.substr(8)) + "; Path=/";
+				response.headers["Set-Cookie"] = "add-friend=" + std::string(request.path.substr(3)) + "; Path=/";
 				response.write(*client);
 				client->close();
 				return;
