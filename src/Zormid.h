@@ -7,7 +7,7 @@
 #include "net/http/HTTPServer.h"
 
 namespace zormid {
-	static constexpr std::string ZORMID_VERSION = "v0.4";
+	static constexpr std::string ZORMID_VERSION = "v0.5";
 
 	class Zormid {
 	public:
