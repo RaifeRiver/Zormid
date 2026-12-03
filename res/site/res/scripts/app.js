@@ -1305,7 +1305,7 @@ function toggleCallDeafen() {
 
 async function toggleVideoCall() {
     if (videoStream) {
-        videoCallButton.innerHTML = "<i class=\"fa-solid fa-lg fa-video\"></i>";
+        videoCallButton.innerHTML = "<i class=\"fa-solid fa-lg fa-video-slash\"></i>";
         for (let [user, connection] of Object.entries(callConnections)) {
             for (let track of videoStream.users[user]) {
                 connection.removeTrack(track);
@@ -1317,6 +1317,7 @@ async function toggleVideoCall() {
         for (let track of videoStream.getTracks()) {
             track.stop();
         }
+        videoStream.dispatchEvent(new MediaStreamTrackEvent("removetrack", {track: videoStream.getVideoTracks()[0]}));
         videoStream = undefined;
     }
     else {
@@ -1334,7 +1335,7 @@ async function toggleVideoCall() {
                 await connection.setLocalDescription(offer);
                 api.sendCallOffer(user, offer, false);
             }
-            videoCallButton.innerHTML = "<i class=\"fa-solid fa-lg fa-video-slash\"></i>";
+            videoCallButton.innerHTML = "<i class=\"fa-solid fa-lg fa-video\"></i>";
             createCallVideo(stream, userID);
         }).catch((error) => {
             alert(`Failed to start video, ensure the page has the camera permission: ${error}`);
