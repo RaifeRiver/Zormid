@@ -3,7 +3,6 @@ import * as base64 from "./base64.js";
 import * as cookies from "./cookies.js";
 import * as emojis from "./emojis.js";
 import * as markdown from "./markdown.js";
-import {CHANNEL_TYPE_CATEGORY} from "./api.js";
 
 let appContainer = document.getElementById("app-container");
 let loadingScreen = document.getElementById("loading-screen");
@@ -1071,7 +1070,7 @@ function addChannel(channel) {
         containerElement = channelList.querySelector(`[data-id="${base64.encodeURL(channel.parent)}"]`);
     }
     let alreadyExists = channelList.querySelector(`[data-id="${base64.encodeURL(channel.channelID)}"]`) !== null;
-    if (channel.channelType !== CHANNEL_TYPE_CATEGORY) {
+    if (channel.channelType !== api.CHANNEL_TYPE_CATEGORY) {
         if (alreadyExists) {
             return;
         }
