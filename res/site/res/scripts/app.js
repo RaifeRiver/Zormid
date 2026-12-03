@@ -1335,23 +1335,24 @@ async function toggleVideoCall() {
                 api.sendCallOffer(user, offer, false);
             }
             videoCallButton.innerHTML = "<i class=\"fa-solid fa-lg fa-video-slash\"></i>";
+            createCallVideo(stream, userID);
         }).catch((error) => {
             alert(`Failed to start video, ensure the page has the camera permission: ${error}`);
         });
     }
 }
 
-function createCallVideo(event, user) {
+function createCallVideo(stream, user) {
     let videoElement = document.createElement("video");
     videoElement.autoplay = true;
     videoElement.playsInline = true;
-    videoElement.srcObject = event.streams[0];
+    videoElement.srcObject = stream;
     videoElement.className = "call-video";
     let userElement = voiceChannelUsers.querySelector(`[data-id="${base64.encodeURL(user)}"]`);
     let avatarElement = userElement.querySelector(".voice-channel-user-avatar");
     avatarElement.style.display = "none";
     userElement.appendChild(videoElement);
-    event.streams[0].addEventListener("removetrack", () => {
+    stream.addEventListener("removetrack", () => {
         videoElement.remove();
         avatarElement.style.display = "inline";
     });
@@ -1360,7 +1361,7 @@ function createCallVideo(event, user) {
 function createCallTrack(event, user) {
     let kind = event.track.kind;
     if (kind === "video") {
-        createCallVideo(event, user);
+        createCallVideo(event.streams[0], user);
     }
     else if (kind === "audio") {
         createCallAudio(event);
