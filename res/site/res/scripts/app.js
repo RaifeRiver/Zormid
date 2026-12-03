@@ -957,7 +957,7 @@ function updateTheme() {
         theme = browserDarkTheme.matches ? "dark" : "light";
     }
     document.documentElement.setAttribute("data-theme", theme);
-    document.querySelector("meta[name=\"color-scheme\"]").content = `only ${theme}`;
+    document.querySelector("meta[name=\"color-scheme\"]").content = `only ${theme === "light" ? "light" : "dark"}`;
 }
 
 function changeThemeFromSettings() {
