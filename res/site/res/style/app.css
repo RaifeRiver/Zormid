@@ -924,11 +924,13 @@ summary {
     margin-top: auto;
     align-self: center;
     margin-bottom: 1vh;
+    border-right: var(--theme-border-color) 2px solid;
 }
 
 #voice-controls button {
     background-color: var(--theme-secondary-background-color);
     border: var(--theme-border-color) 2px solid;
+    border-right: none;
     color: var(--theme-text-color);
     font-family: var(--theme-font-family), sans-serif;
     height: 4vh;
