@@ -36,15 +36,15 @@
 
 :root[data-shape="default"] {
     --shape-radius: 4px;
-    --shape-avatar-radius: 20%;
+    --shape-avatar-radius: 0.2;
 }
 
 :root[data-shape="rounded"] {
     --shape-radius: 8px;
-    --shape-avatar-radius: 50%;
+    --shape-avatar-radius: 0.5;
 }
 
 :root[data-shape="square"] {
     --shape-radius: 0;
-    --shape-avatar-radius: 10%;
+    --shape-avatar-radius: 0.1;
 }

@@ -787,7 +787,7 @@ a {
     width: fit-content;
     aspect-ratio: 1/1;
     border: var(--theme-border-color) 2px solid;
-    border-radius: var(--shape-avatar-radius);
+    border-radius: calc(var(--shape-avatar-radius) * 100%);
 }
 
 #user-settings-profile-change-avatar:hover {
@@ -797,7 +797,7 @@ a {
 #user-settings-profile-avatar {
     width: 8vw;
     aspect-ratio: 1/1;
-    border-radius: var(--shape-avatar-radius);
+    border-radius: calc(var(--shape-avatar-radius) * 100%);
     object-fit: cover;
     object-position: center;
 }
@@ -805,7 +805,7 @@ a {
 #user-avatar {
     height: 5vh;
     aspect-ratio: 1/1;
-    border-radius: var(--shape-avatar-radius);
+    border-radius: calc(var(--shape-avatar-radius) * 100%);
     object-fit: cover;
     object-position: center;
 }
@@ -821,7 +821,7 @@ a {
 .message-avatar {
     height: 4vh;
     aspect-ratio: 1/1;
-    border-radius: var(--shape-avatar-radius);
+    border-radius: calc(var(--shape-avatar-radius) * 100%);
     position: absolute;
     object-fit: cover;
     object-position: center;
@@ -843,7 +843,7 @@ a {
 .friend-avatar, .user-list-avatar {
     height: 4vh;
     aspect-ratio: 1/1;
-    border-radius: var(--shape-avatar-radius);
+    border-radius: calc(var(--shape-avatar-radius) * 100%);
     align-self: center;
     position: relative;
     object-fit: cover;
@@ -854,7 +854,7 @@ a {
     position: relative;
     height: 5vh;
     aspect-ratio: 1/1;
-    border-radius: var(--shape-avatar-radius);
+    border-radius: calc(var(--shape-avatar-radius) * 100%);
 }
 
 #user-status {
@@ -867,7 +867,7 @@ a {
     left: 50%;
     margin-top: -0.5vh;
     margin-left: -0.5vh;
-    transform: rotate(45deg) translate(2vh);
+    transform: rotate(45deg) translate(calc(2.5vh - 1.25vh * var(--shape-avatar-radius)));
     border: var(--theme-background-color) 3px solid;
     z-index: 1;
 }
@@ -876,7 +876,7 @@ a {
     position: relative;
     height: 4vh;
     aspect-ratio: 1/1;
-    border-radius: var(--shape-avatar-radius);
+    border-radius: calc(var(--shape-avatar-radius) * 100%);
     align-self: center;
 }
 
@@ -890,7 +890,7 @@ a {
     left: 50%;
     margin-top: -0.5vh;
     margin-left: -0.5vh;
-    transform: rotate(45deg) translate(1.5vh);
+    transform: rotate(45deg) translate(calc(2vh - 1vh * var(--shape-avatar-radius)));
     border: var(--theme-background-color) 3px solid;
     z-index: 1;
 }
@@ -1144,7 +1144,7 @@ summary.channel {
 .voice-channel-user-avatar {
     height: 8vh;
     aspect-ratio: 1/1;
-    border-radius: var(--shape-avatar-radius);
+    border-radius: calc(var(--shape-avatar-radius) * 100%);
     margin: auto;
     object-fit: cover;
     object-position: center;
