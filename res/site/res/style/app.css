@@ -468,6 +468,7 @@ p {
 #emoji-list summary {
     list-style: none;
     text-align: center;
+    cursor: pointer;
 }
 
 #emoji-list-container {
@@ -677,6 +678,7 @@ a {
 #insert-input summary {
     list-style: none;
     text-align: center;
+    cursor: pointer;
 }
 
 #insert-input-container {
@@ -1130,6 +1132,7 @@ summary.channel {
 .category-channel summary {
     margin-left: 0;
     width: 100%;
+    cursor: pointer;
 }
 
 .voice-channel-user {
@@ -1162,6 +1165,10 @@ summary.channel {
     width: 100%;
     height: 100%;
     object-fit: contain;
+}
+
+button {
+    cursor: pointer;
 }
 
 @media (orientation: portrait) {
