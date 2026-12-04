@@ -72,7 +72,7 @@ body {
     flex-direction: row;
     background-color: var(--theme-secondary-background-color);
     border: var(--theme-border-color) 2px solid;
-    border-radius: 5px;
+    border-radius: var(--shape-radius);
     padding: 0.5vh;
     margin: auto 2vw 1vh;
 }
@@ -102,6 +102,7 @@ body {
     aspect-ratio: 1/1;
     color: var(--theme-text-color);
     align-self: flex-start;
+    border-radius: var(--shape-radius);
 }
 
 .popup-menu[open] {
@@ -109,7 +110,7 @@ body {
     flex-direction: column;
     border: var(--theme-border-color) 2px solid;
     background-color: var(--theme-secondary-background-color);
-    border-radius: 5px;
+    border-radius: var(--shape-radius);
     align-items: flex-start;
     justify-content: flex-start;
     width: 50vw;
@@ -132,6 +133,7 @@ h3 {
     display: flex;
     flex-direction: row;
     width: 49vw;
+    border-radius: var(--shape-radius);
 }
 
 .copyable-url span {
@@ -170,6 +172,7 @@ h3 {
     top: 1vh;
     width: 30px;
     height: 30px;
+    border-radius: var(--shape-radius);
 }
 
 .close-button:hover {
@@ -182,6 +185,7 @@ h3 {
     border: var(--theme-border-color) 2px solid;
     font-family: var(--theme-font-family), sans-serif;
     margin: 0;
+    border-radius: var(--shape-radius);
 }
 
 .accept-friend-button:hover {
@@ -214,6 +218,7 @@ p {
     text-wrap: nowrap;
     overflow: hidden;
     flex-shrink: 0;
+    border-radius: var(--shape-radius);
 }
 
 .channel:hover {
@@ -251,6 +256,7 @@ p {
     font-family: var(--theme-font-family), sans-serif;
     border: var(--theme-border-color) 2px solid;
     margin: 1vh 1vw;
+    border-radius: var(--shape-radius);
 }
 
 #add-friend:hover {
@@ -290,9 +296,11 @@ p {
     display: flex;
     flex-direction: column;
     gap: 0.5vh;
-    height: 20vh;
+    max-height: 20vh;
     overflow-y: auto;
     width: inherit;
+    border-radius: var(--shape-radius);
+    margin-bottom: 1vh;
 }
 
 .add-channel-friend {
@@ -323,6 +331,7 @@ p {
     border: var(--theme-border-color) 2px solid;
     margin-left: auto;
     margin-bottom: 0;
+    border-radius: var(--shape-radius);
 }
 
 .dialog-confirm-button:hover {
@@ -337,6 +346,7 @@ p {
     margin-top: 0.5vh;
     margin-bottom: 0.5vh;
     padding: 0;
+    border-radius: var(--shape-radius);
 }
 
 #add-channel-name:focus {
@@ -404,6 +414,7 @@ p {
     color: var(--theme-text-color);
     height: 3vh;
     width: fit-content;
+    border-radius: var(--shape-radius);
 }
 
 .channel-settings-button:hover {
@@ -447,6 +458,7 @@ p {
     align-content: center;
     justify-content: center;
     position: relative;
+    border-radius: var(--shape-radius);
 }
 
 #emoji-list:hover {
@@ -465,6 +477,7 @@ p {
     background-color: var(--theme-secondary-background-color);
     border: var(--theme-border-color) 2px solid;
     padding: 1vh 1vw;
+    border-radius: var(--shape-radius);
 }
 
 #emoji-list-container ul {
@@ -493,6 +506,7 @@ p {
     color: var(--theme-text-color);
     font-family: var(--theme-font-family), sans-serif;
     margin-bottom: 1vh;
+    border-radius: var(--shape-radius);
 }
 
 #emoji-list-input:focus {
@@ -512,6 +526,7 @@ p {
     align-items: center;
     justify-content: center;
     display: flex;
+    border-radius: var(--shape-radius);
 }
 
 #user-settings-button:hover {
@@ -562,6 +577,7 @@ label {
     background-color: var(--theme-secondary-background-color);
     border: var(--theme-border-color) 2px solid;
     font-family: var(--theme-font-family), sans-serif;
+    border-radius: var(--shape-radius);
 }
 
 .user-settings-content input:focus {
@@ -579,6 +595,7 @@ select {
     background-color: var(--theme-secondary-background-color);
     border: var(--theme-border-color) 2px solid;
     font-family: var(--theme-font-family), sans-serif;
+    border-radius: var(--shape-radius);
 }
 
 .user-settings-content button {
@@ -586,6 +603,7 @@ select {
     background-color: var(--theme-secondary-background-color);
     border: var(--theme-border-color) 2px solid;
     font-family: var(--theme-font-family), sans-serif;
+    border-radius: var(--shape-radius);
 }
 
 #add-friend-copy-error {
@@ -600,6 +618,7 @@ select {
     border: var(--theme-border-color) 2px solid;
     font-family: var(--theme-font-family), sans-serif;
     width: 100%;
+    border-radius: var(--shape-radius);
 }
 
 #user-list-manage-users:hover {
@@ -667,6 +686,7 @@ a {
     background-color: var(--theme-secondary-background-color);
     border: var(--theme-border-color) 2px solid;
     width: 10vw;
+    border-radius: var(--shape-radius);
 }
 
 #insert-input-container button {
@@ -710,6 +730,7 @@ a {
     align-items: center;
     box-sizing: border-box;
     margin-bottom: 0.5vh;
+    border-radius: var(--shape-radius);
 }
 
 .file-info {
@@ -731,6 +752,7 @@ a {
     margin-left: auto;
     margin-right: 1vh;
     aspect-ratio: 1/1;
+    border-radius: var(--shape-radius);
 }
 
 #file-download-link {
@@ -740,8 +762,8 @@ a {
 #user-settings-sessions-list {
     display: flex;
     flex-direction: column;
-    gap: 0.5vh;
     overflow: auto;
+    border-radius: var(--shape-radius);
 }
 
 .user-settings-sessions-session {
@@ -753,6 +775,7 @@ a {
 .user-settings-sessions-session-logout {
     border: none !important;
     border-left: var(--theme-border-color) 2px solid !important;
+    border-radius: 0 !important;
 }
 
 .user-settings-sessions-session-logout:hover {
@@ -764,7 +787,7 @@ a {
     width: fit-content;
     aspect-ratio: 1/1;
     border: var(--theme-border-color) 2px solid;
-    border-radius: 50%;
+    border-radius: var(--shape-avatar-radius);
 }
 
 #user-settings-profile-change-avatar:hover {
@@ -774,7 +797,7 @@ a {
 #user-settings-profile-avatar {
     width: 8vw;
     aspect-ratio: 1/1;
-    border-radius: 50%;
+    border-radius: var(--shape-avatar-radius);
     object-fit: cover;
     object-position: center;
 }
@@ -782,7 +805,7 @@ a {
 #user-avatar {
     height: 5vh;
     aspect-ratio: 1/1;
-    border-radius: 50%;
+    border-radius: var(--shape-avatar-radius);
     object-fit: cover;
     object-position: center;
 }
@@ -798,7 +821,7 @@ a {
 .message-avatar {
     height: 4vh;
     aspect-ratio: 1/1;
-    border-radius: 50%;
+    border-radius: var(--shape-avatar-radius);
     position: absolute;
     object-fit: cover;
     object-position: center;
@@ -820,7 +843,7 @@ a {
 .friend-avatar, .user-list-avatar {
     height: 4vh;
     aspect-ratio: 1/1;
-    border-radius: 50%;
+    border-radius: var(--shape-avatar-radius);
     align-self: center;
     position: relative;
     object-fit: cover;
@@ -831,7 +854,7 @@ a {
     position: relative;
     height: 5vh;
     aspect-ratio: 1/1;
-    border-radius: 50%;
+    border-radius: var(--shape-avatar-radius);
 }
 
 #user-status {
@@ -853,7 +876,7 @@ a {
     position: relative;
     height: 4vh;
     aspect-ratio: 1/1;
-    border-radius: 50%;
+    border-radius: var(--shape-avatar-radius);
     align-self: center;
 }
 
@@ -918,6 +941,7 @@ summary {
     margin-bottom: 0.5vh;
     width: 80%;
     font-family: monospace;
+    border-radius: var(--shape-radius);
 }
 
 #voice-controls {
@@ -925,6 +949,8 @@ summary {
     align-self: center;
     margin-bottom: 1vh;
     border-right: var(--theme-border-color) 2px solid;
+    border-radius: var(--shape-radius);
+    overflow: hidden;
 }
 
 #voice-controls button {
@@ -1047,6 +1073,7 @@ summary {
     flex-direction: column;
     padding: 0;
     width: 10vw;
+    border-radius: var(--shape-radius);
 }
 
 .context-menu::backdrop {
@@ -1079,6 +1106,7 @@ summary {
     max-height: 50vh;
     field-sizing: content;
     width: 98%;
+    border-radius: var(--shape-radius);
 }
 
 #message-context-personal {
@@ -1116,7 +1144,7 @@ summary.channel {
 .voice-channel-user-avatar {
     height: 8vh;
     aspect-ratio: 1/1;
-    border-radius: 50%;
+    border-radius: var(--shape-avatar-radius);
     margin: auto;
     object-fit: cover;
     object-position: center;

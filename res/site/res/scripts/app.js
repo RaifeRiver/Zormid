@@ -106,6 +106,7 @@ let userSettingsSessionsSessionTemplate = document.getElementById("user-settings
 let userSettingsAppearanceTab = document.getElementById("user-settings-appearance-tab");
 let userSettingsAppearance = document.getElementById("user-settings-appearance");
 let userSettingsAppearanceTheme = document.getElementById("user-settings-appearance-theme");
+let userSettingsAppearanceShape = document.getElementById("user-settings-appearance-shape");
 let userSettingsClose = document.getElementById("user-settings-close");
 
 let backButton = document.getElementById("back-button");
@@ -142,9 +143,10 @@ let callDeafened = false;
 
 let messageScrollObserver;
 
-let currentTheme = localStorage.getItem("theme") || "sync";
-userSettingsAppearanceTheme.value = currentTheme;
+userSettingsAppearanceTheme.value = localStorage.getItem("theme") || "sync";
 updateTheme();
+userSettingsAppearanceShape.value = localStorage.getItem("shape") || "default";
+updateShape();
 
 api.setConnectHandler(() => {
     if (connected) {
@@ -961,9 +963,18 @@ function updateTheme() {
 }
 
 function changeThemeFromSettings() {
-    let theme = userSettingsAppearanceTheme.value;
-    localStorage.setItem("theme", theme);
+    localStorage.setItem("theme", userSettingsAppearanceTheme.value);
     updateTheme();
+}
+
+function updateShape() {
+    let shape = localStorage.getItem("shape") || "sync";
+    document.documentElement.setAttribute("data-shape", shape);
+}
+
+function changeShapeFromSettings() {
+    localStorage.setItem("shape", userSettingsAppearanceShape.value);
+    updateShape();
 }
 
 function manageChannelUsers() {
@@ -1435,6 +1446,7 @@ userSettingsSessionsTab.addEventListener("click", () => {
 });
 userSettingsAppearanceTab.addEventListener("click", () => openUserSettingsTab(userSettingsAppearance));
 userSettingsAppearanceTheme.addEventListener("change", changeThemeFromSettings);
+userSettingsAppearanceShape.addEventListener("change", changeShapeFromSettings);
 userSettingsClose.addEventListener("click", closeUserSettingsMenu);
 
 userListManageUsersClose.addEventListener("click", closeManageChannelUsersMenu);

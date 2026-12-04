@@ -33,3 +33,18 @@
     --theme-offline-color: #B00000;
     --theme-online-color: #00B000;
 }
+
+:root[data-shape="default"] {
+    --shape-radius: 4px;
+    --shape-avatar-radius: 20%;
+}
+
+:root[data-shape="rounded"] {
+    --shape-radius: 8px;
+    --shape-avatar-radius: 50%;
+}
+
+:root[data-shape="square"] {
+    --shape-radius: 0;
+    --shape-avatar-radius: 10%;
+}
