@@ -968,7 +968,7 @@ function changeThemeFromSettings() {
 }
 
 function updateShape() {
-    let shape = localStorage.getItem("shape") || "sync";
+    let shape = localStorage.getItem("shape") || "default";
     document.documentElement.setAttribute("data-shape", shape);
 }
 
