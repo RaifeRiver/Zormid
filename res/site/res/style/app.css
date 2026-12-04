@@ -637,6 +637,8 @@ select {
 
 blockquote {
     margin-left: 0;
+    margin-top: 0;
+    margin-bottom: 0;
     padding-left: 1vh;
     position: relative;
 }
@@ -669,6 +671,8 @@ a {
     display: block;
     max-width: 100%;
     max-height: inherit;
+    margin-top: 1vh;
+    margin-bottom: 1vh;
 }
 
 #insert-input:hover {
@@ -731,6 +735,7 @@ a {
     justify-content: flex-start;
     align-items: center;
     box-sizing: border-box;
+    margin-top: 0.5vh;
     margin-bottom: 0.5vh;
     border-radius: var(--shape-radius);
 }
