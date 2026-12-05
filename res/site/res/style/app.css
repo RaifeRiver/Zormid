@@ -1288,6 +1288,10 @@ button {
         min-height: 8vw;
     }
 
+    .message:has(+ .continuation-message) .message-content-container {
+        min-height: 0;
+    }
+
     .continuation-message {
         margin-left: 9vw;
     }
