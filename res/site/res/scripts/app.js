@@ -360,8 +360,11 @@ api.setChannelMessagesHandler((messageInfo) => {
                 message.remove();
                 messageContent.style.display = "flex";
                 if (messageElement.previousElementSibling) {
-                    editingMessage = parseInt(messageElement.previousElementSibling.dataset.index);
-                    api.requestChannelMessages(currentChannelID, editingMessage);
+                    let index = parseInt(messageContainer.previousElementSibling.dataset.index);
+                    if (messages[index]?.userID === userID) {
+                        editingMessage = index;
+                        api.requestChannelMessages(currentChannelID, index);
+                    }
                 }
             }
             if (event.key === "ArrowDown") {
@@ -1457,8 +1460,11 @@ messageInput.addEventListener("keydown", (event) => {
         sendMessage();
     }
     if (event.key === "ArrowUp") {
-        editingMessage = parseInt(messageContainer.lastElementChild.dataset.index);
-        api.requestChannelMessages(currentChannelID, editingMessage);
+        let index = parseInt(messageContainer.lastElementChild.dataset.index);
+        if (messages[index]?.userID === userID) {
+            editingMessage = index;
+            api.requestChannelMessages(currentChannelID, index);
+        }
     }
 });
 messageInput.addEventListener("input", (event) => {
