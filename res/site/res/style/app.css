@@ -1213,6 +1213,23 @@ button {
     object-fit: contain;
 }
 
+.message-reply-container {
+    margin-left: 7vh;
+    margin-bottom: -1.2vh;
+    display: flex;
+    flex-direction: row;
+    gap: 1vw;
+    font-size: 14px;
+    width: 80%;
+    mask-image: linear-gradient(to right, black calc(100% - 3vw), transparent 100%);
+}
+
+.message-reply-preview {
+    color: var(--theme-secondary-text-color);
+    overflow: hidden;
+    text-wrap-mode: nowrap;
+}
+
 @media (orientation: portrait) {
     #main-area {
         display: none;

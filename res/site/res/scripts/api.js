@@ -248,7 +248,11 @@ async function processPacket(packet) {
                 let {text: username, bytes: usernameSize} = readString(view, 28 + USER_ID_SIZE + contentSize);
                 let index = view.getUint32(32 + USER_ID_SIZE + contentSize + usernameSize, true);
                 let timestamp = new Date(Number(view.getBigInt64(36 + USER_ID_SIZE + contentSize + usernameSize, true)));
-                messageHandler({index: index, content: content, username: username, channelID: channelID, userID: userID, timestamp: timestamp});
+                let message = {index: index, content: content, username: username, channelID: channelID, userID: userID, timestamp: timestamp};
+                if (view.getUint8(44 + USER_ID_SIZE + contentSize + usernameSize) !== 0) {
+                    message.replyIndex = view.getUint32(45 + USER_ID_SIZE + contentSize + usernameSize);
+                }
+                messageHandler(message);
             }
             break;
         case 0x5:
@@ -273,7 +277,14 @@ async function processPacket(packet) {
                     pos += usernameSize + 4;
                     let timestamp = new Date(Number(view.getBigInt64(pos, true)));
                     pos += 8;
-                    messages.push({userID: userID, content: content, username: username, timestamp: timestamp});
+                    let message = {userID: userID, content: content, username: username, timestamp: timestamp};
+                    let isReply = view.getUint8(pos) !== 0;
+                    pos += 1;
+                    if (isReply) {
+                        message.replyIndex = view.getUint32(pos, true);
+                        pos += 4;
+                    }
+                    messages.push(message);
                 }
                 channelMessagesHandler({channelID: channelID, firstMessage: firstMessage, messages: messages});
             }
@@ -482,9 +493,9 @@ export function requestChannelList() {
     websocket.send(buffer);
 }
 
-export function sendMessage(message, channelID) {
+export function sendMessage(message, channelID, replyIndex) {
     let bytes = encoder.encode(message);
-    let buffer = new ArrayBuffer(bytes.length + 28);
+    let buffer = new ArrayBuffer(bytes.length + 29 + (replyIndex ? 4: 0));
     let view = new DataView(buffer);
     view.setUint32(0, 0x5, true);
     for (let i = 0; i < 20; i++) {
@@ -493,6 +504,10 @@ export function sendMessage(message, channelID) {
     view.setUint32(24, bytes.length, true);
     for (let i = 0; i < bytes.length; i++) {
         view.setUint8(i + 28, bytes[i]);
+    }
+    view.setUint8(28 + bytes.length, replyIndex ? 1 : 0);
+    if (replyIndex) {
+        view.setUint32(29 + bytes.length, replyIndex, true);
     }
     websocket.send(buffer);
 }

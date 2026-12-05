@@ -164,6 +164,13 @@
                         </div>
                     </template>
 
+                    <template id="message-reply-template">
+                        <div class="message-reply-container">
+                            <p class="message-reply-username"></p>
+                            <p class="message-reply-preview"></p>
+                        </div>
+                    </template>
+
                     <template id="file-template"><div class="file">
                             <div class="file-info">
                                 <p class="file-name"></p>
@@ -421,6 +428,8 @@
         </dialog>
 
         <dialog id="message-context-menu" class="context-menu">
+            <button id="message-context-reply">Reply</button>
+
             <div id="message-context-personal">
                 <button id="message-context-edit">Edit</button>
                 <button id="message-context-delete">Delete</button>

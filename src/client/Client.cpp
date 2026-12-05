@@ -385,13 +385,19 @@ namespace zormid::client {
 		const chat::ChannelID channelID = payload.readChannelID();
 		std::string message;
 		payload >> message;
+		uint32_t replyIndex = UINT32_MAX;
+		bool isReply;
+		payload >> isReply;
+		if (isReply) {
+			payload >> replyIndex;
+		}
 		const int64_t timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
 		const std::unique_ptr<chat::Channel> channel = chat::loadChannel(channelID);
 		auto* textChannel = dynamic_cast<chat::TextChannel*>(channel.get());
 		if (!textChannel) {
 			return;
 		}
-		const uint32_t index = textChannel->send({.content = message, .from = mUser->getUsername(), .fromID = mUser->getID(), .channelID = channelID, .timestamp = timestamp});
+		const uint32_t index = textChannel->send({.content = message, .from = mUser->getUsername(), .fromID = mUser->getID(), .channelID = channelID, .timestamp = timestamp, .replyIndex = replyIndex});
 		for (const user::manager::UserID& userID : textChannel->getUsers()) {
 			user::User& user = user::manager::loadUser(userID);
 			for (const user::Subscription& subscription: user.getSubscriptions()) {
@@ -426,6 +432,10 @@ namespace zormid::client {
 			messagePayload << mUser->getUsername();
 			messagePayload << index;
 			messagePayload << timestamp;
+			messagePayload << isReply;
+			if (isReply) {
+				messagePayload << replyIndex;
+			}
 			user.pushPayload(messagePayload.buildAllocatedPayload());
 			user::manager::unloadUser(userID);
 		}
@@ -467,6 +477,11 @@ namespace zormid::client {
 			response << message.content;
 			response << message.from;
 			response << message.timestamp;
+			const bool isReply = message.replyIndex != UINT32_MAX;
+			response << isReply;
+			if (isReply) {
+				response << message.replyIndex;
+			}
 		}
 		mSocket->write(response.buildPayload());
 	}

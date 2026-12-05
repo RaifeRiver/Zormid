@@ -1,51 +1,51 @@
 # Data Types
 
-| Type                       | Description                                                                           |
-|----------------------------|---------------------------------------------------------------------------------------|
-| `string`                   | `uint32` length followed by content                                                   |
-| `x[]`                      | Array of type `x` defined as `uint32` length followed by the data                     |
-| `user_id`                  | 12 byte user ID                                                                       |
-| `status`                   | `uint32` enum<br>`0` - Offline<br>`1` - Online                                        |
-| `user`                     | id: `user_id`<br>username: `string`<br>avatar: `string`<br>status: `status`           |
-| `channel_id`               | 20 byte channel ID                                                                    |
-| `channel`                  | id: `channel_id`<br>type: `channel_type`<br>name: `string`                            |
-| `message`                  | from: `user_id`<br>content: `string`<br>username: `string`<br>timestamp: `int64`      |
-| `file_id`                  | 20 byte SHA1 hash of the file contents                                                |
-| `upload_status`            | `uint8` enum<br>`0` - Upload<br>`1` - File too large<br>`2` - File already uploaded   |
-| `session_id`               | 16 byte session ID                                                                    |
-| `bool`                     | 1 byte boolean value                                                                  |
-| `channel_type`             | `uint32` enum<br>`0` - Text<br>`1` - Voice<br>`2` - Category                          |
-| `extended_channel[type=0]` | channel: `channel`<br>users: `channel_users`<br>message_count: `uint32`<br>last_read: `uint32` |
-| `extended_channel[type=1]` | channel: `channel`<br>users: `channel_users`<br>active_users: `user_id[]`                      |
-| `extended_channel[type=2]` | channel: `channel`<br>users: `channel_users`<br>subchannels: `extended_channel[]`              |
-| `x?`                       | Optional, `bool`, if true followed by value of type `x`                               |
-| `channel_users_type`| `uint32` enum<br>`0` - User list<br>`1` - Parent|
-| `channel_users[type=0]`| type: `channel_users_type`<br>users: `user[]`|
-| `channel_users[type=1]`| type: `channel_users_type`<br>parent: `channel_id`|
+| Type                       | Description                                                                                                |
+|----------------------------|------------------------------------------------------------------------------------------------------------|
+| `string`                   | `uint32` length followed by content                                                                        |
+| `x[]`                      | Array of type `x` defined as `uint32` length followed by the data                                          |
+| `user_id`                  | 12 byte user ID                                                                                            |
+| `status`                   | `uint32` enum<br>`0` - Offline<br>`1` - Online                                                             |
+| `user`                     | id: `user_id`<br>username: `string`<br>avatar: `string`<br>status: `status`                                |
+| `channel_id`               | 20 byte channel ID                                                                                         |
+| `channel`                  | id: `channel_id`<br>type: `channel_type`<br>name: `string`                                                 |
+| `message`                  | from: `user_id`<br>content: `string`<br>username: `string`<br>timestamp: `int64`<br>reply_index: `uint32?` |
+| `file_id`                  | 20 byte SHA1 hash of the file contents                                                                     |
+| `upload_status`            | `uint8` enum<br>`0` - Upload<br>`1` - File too large<br>`2` - File already uploaded                        |
+| `session_id`               | 16 byte session ID                                                                                         |
+| `bool`                     | 1 byte boolean value                                                                                       |
+| `channel_type`             | `uint32` enum<br>`0` - Text<br>`1` - Voice<br>`2` - Category                                               |
+| `extended_channel[type=0]` | channel: `channel`<br>users: `channel_users`<br>message_count: `uint32`<br>last_read: `uint32`             |
+| `extended_channel[type=1]` | channel: `channel`<br>users: `channel_users`<br>active_users: `user_id[]`                                  |
+| `extended_channel[type=2]` | channel: `channel`<br>users: `channel_users`<br>subchannels: `extended_channel[]`                          |
+| `x?`                       | Optional, `bool`, if true followed by value of type `x`                                                    |
+| `channel_users_type`       | `uint32` enum<br>`0` - User list<br>`1` - Parent                                                           |
+| `channel_users[type=0]`    | type: `channel_users_type`<br>users: `user[]`                                                              |
+| `channel_users[type=1]`    | type: `channel_users_type`<br>parent: `channel_id`                                                         |
 
 # Server To Client
 
-| ID     | Data                                                                                                                         | Description                                                                    |
-|--------|------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
-| `0x0`  | username: `string`<br>avatar_url: `string`                                                                                   | Client successfully authenticated                                              |
-| `0x1`  | friends: `user[]`                                                                                                            | Response to friend list request or sent when the friend list is modified       |
-| `0x2`  | user_id: `user_id`<br>username: `string`                                                                                     | Response to username request                                                   |
-| `0x3`  | channels: `extended_channel[]`                                                                                               | Response to channel list request or sent when the user's channel list changes  |
-| `0x4`  | from: `user_id`<br>channel: `channel_id`<br>content: `string`<br>username: `string`<br>index: `uint32`<br>timestamp: `int64` | Received message                                                               |
-| `0x5`  | channel: `extended_channel`                                                                                                  | Response to channel info request or when the channel info changes              |
-| `0x6`  | channel_id: `channel_id`<br>first_message: `uint32`<br>message_count: `uint32`<br>messages: `message[]`                      | Response to channel message request                                            |
-| `0x7`  | file_id: `file_id`<br>status: `upload_status`                                                                                | Response to file upload request                                                |
-| `0x8`  | sessions: `string[]`                                                                                                         | Response to session info request, each string is the user agent of the session |
-| `0x9`  | user: `user`                                                                                                                 | Response to user info request or sent when a user's info changes               |
-| `0xA`  | channel: `extended_channel`                                                                                                  | User added to channel                                                          |
-| `0xB`  | channel_id: `channel_id`                                                                                                     | User removed from channel                                                      |
-| `0xC`  | channel_id: `channel_id`<br>user_id: `user_id`<br>typing: `bool`                                                             | User started or stopped typing in a channel                                    |
-| `0xD`  | user_id: `user_id`                                                                                                           | User joined the current call                                                   |
-| `0xE`  | response: `bool`<br>offer: `string`                                                                                          | Offer to join rtc connection                                                   |
-| `0xF`  | from: `user_id`<br>candidate: `string`<br>sdp_mid: `string`<br>sdp_mline_index: `uint32`                                     | Rtc connection candidate                                                       |
-| `0x10` | channel_id: `channel_id`<br>user_id: `user_id`                                                                               | User left a call                                                               |
-| `0x11` | channel_id: `channel_id`<br>user_id: `user_id`                                                                               | User joined a call                                                             |
-| `0x12` | channel_id: `channel_id`<br>index: `uint32`<br>content: `string`                                                             | Message edited, content length 0 means message deleted                         |
+| ID     | Data                                                                                                                                                   | Description                                                                    |
+|--------|--------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
+| `0x0`  | username: `string`<br>avatar_url: `string`                                                                                                             | Client successfully authenticated                                              |
+| `0x1`  | friends: `user[]`                                                                                                                                      | Response to friend list request or sent when the friend list is modified       |
+| `0x2`  | user_id: `user_id`<br>username: `string`                                                                                                               | Response to username request                                                   |
+| `0x3`  | channels: `extended_channel[]`                                                                                                                         | Response to channel list request or sent when the user's channel list changes  |
+| `0x4`  | from: `user_id`<br>channel: `channel_id`<br>content: `string`<br>username: `string`<br>index: `uint32`<br>timestamp: `int64`<br>reply_index: `uint32?` | Received message                                                               |
+| `0x5`  | channel: `extended_channel`                                                                                                                            | Response to channel info request or when the channel info changes              |
+| `0x6`  | channel_id: `channel_id`<br>first_message: `uint32`<br>message_count: `uint32`<br>messages: `message[]`                                                | Response to channel message request                                            |
+| `0x7`  | file_id: `file_id`<br>status: `upload_status`                                                                                                          | Response to file upload request                                                |
+| `0x8`  | sessions: `string[]`                                                                                                                                   | Response to session info request, each string is the user agent of the session |
+| `0x9`  | user: `user`                                                                                                                                           | Response to user info request or sent when a user's info changes               |
+| `0xA`  | channel: `extended_channel`                                                                                                                            | User added to channel                                                          |
+| `0xB`  | channel_id: `channel_id`                                                                                                                               | User removed from channel                                                      |
+| `0xC`  | channel_id: `channel_id`<br>user_id: `user_id`<br>typing: `bool`                                                                                       | User started or stopped typing in a channel                                    |
+| `0xD`  | user_id: `user_id`                                                                                                                                     | User joined the current call                                                   |
+| `0xE`  | response: `bool`<br>offer: `string`                                                                                                                    | Offer to join rtc connection                                                   |
+| `0xF`  | from: `user_id`<br>candidate: `string`<br>sdp_mid: `string`<br>sdp_mline_index: `uint32`                                                               | Rtc connection candidate                                                       |
+| `0x10` | channel_id: `channel_id`<br>user_id: `user_id`                                                                                                         | User left a call                                                               |
+| `0x11` | channel_id: `channel_id`<br>user_id: `user_id`                                                                                                         | User joined a call                                                             |
+| `0x12` | channel_id: `channel_id`<br>index: `uint32`<br>content: `string`                                                                                       | Message edited, content length 0 means message deleted                         |
 
 # Client To Server
 
@@ -56,7 +56,7 @@
 | `0x2`  | user_id: `user_id`                                                                            | Requests the username of user with id `user_id`                            |
 | `0x3`  | user_id: `user_id`                                                                            | Accepts friend request from user with id `user_id`                         |
 | `0x4`  |                                                                                               | Requests list of channels that the current user is in                      |
-| `0x5`  | channel_id: `channel_id`<br>content: `string`                                                 | Sends a message                                                            |
+| `0x5`  | channel_id: `channel_id`<br>content: `string`<br>reply_index: `uint32?`                       | Sends a message                                                            |
 | `0x6`  | channel_id: `channel_id`                                                                      | Requests channel info for a specific channel                               |
 | `0x7`  | type: `channel_type`<br>name: `string`<br>users: `user_id[]`<br>parent_channel: `channel_id?` | Creates a channel, does not implicitly contain the current user            |
 | `0x8`  | channel_id: `channel_id`<br>first_message: `uint32`                                           | Requests 50 messages from a specified start index                          |

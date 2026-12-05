@@ -13,6 +13,7 @@ let textChannelContainer = document.getElementById("text-channel-container");
 let messageInput = document.getElementById("message-input");
 let messageTemplate = document.getElementById("message-template");
 let continuationMessageTemplate = document.getElementById("continuation-message-template");
+let messageReplyTemplate  = document.getElementById("message-reply-template");
 let messageContainer = document.getElementById("message-container");
 let typingIndicator = document.getElementById("typing-indicator");
 
@@ -112,6 +113,7 @@ let userSettingsClose = document.getElementById("user-settings-close");
 let backButton = document.getElementById("back-button");
 
 let messageContextMenu = document.getElementById("message-context-menu");
+let messageContextReply = document.getElementById("message-context-reply");
 let messageContextEdit = document.getElementById("message-context-edit");
 let messageContextDelete = document.getElementById("message-context-delete");
 
@@ -147,6 +149,8 @@ let pendingICECandidates = {};
 let editingMessage;
 let channels = {};
 let callDeafened = false;
+let replyMessage;
+let messages = {};
 
 let messageScrollObserver;
 
@@ -245,7 +249,8 @@ api.setMessageHandler((message) => {
     if (message.channelID !== currentChannelID && message.userID !== userID) {
         return;
     }
-    insertMessage(message.index, message.userID, emojis.toEmojis(message.content), message.timestamp);
+    insertMessage(message.index, message.userID, emojis.toEmojis(message.content), message.timestamp, message.replyIndex);
+    messages[message.index] = message;
 });
 api.setChannelInfoHandler((info) => {
     if (info.channelID !== currentChannelID) {
@@ -375,7 +380,8 @@ api.setChannelMessagesHandler((messageInfo) => {
         return;
     }
     for (let i = 0; i < messageInfo.messages.length; i++) {
-        insertMessage(messageInfo.firstMessage + i, messageInfo.messages[i].userID, emojis.toEmojis(messageInfo.messages[i].content), messageInfo.messages[i].timestamp);
+        insertMessage(messageInfo.firstMessage + i, messageInfo.messages[i].userID, emojis.toEmojis(messageInfo.messages[i].content), messageInfo.messages[i].timestamp, messageInfo.messages[i].replyIndex);
+        messages[messageInfo.firstMessage + i] = messageInfo.messages[i];
     }
     if (waitingForChannelMessages) {
         messageContainer.scrollTop = messageContainer.scrollHeight;
@@ -593,11 +599,12 @@ function sendMessage() {
         return;
     }
     if (currentChannelID) {
-        api.sendMessage(emojis.toPlainText(messageInput.value), currentChannelID);
+        api.sendMessage(emojis.toPlainText(messageInput.value), currentChannelID, replyMessage);
     }
     messageInput.value = "";
     messageContainer.scrollTop = messageContainer.scrollHeight;
     messageInput.dispatchEvent(new Event("input"));
+    replyMessage = undefined;
 }
 
 function tryDeprecatedFriendURLCopy() {
@@ -705,6 +712,7 @@ function changeChannel(channelID) {
     }
     channelTypingUsers.length = 0;
     typing = false;
+    messages = {};
     currentChannelID = channelID;
     if (type === api.CHANNEL_TYPE_TEXT) {
         messageContainer.replaceChildren();
@@ -795,7 +803,7 @@ function processMessageContents(message) {
     return markdown.convertToHTML(message);
 }
 
-function insertMessage(index, fromID, content, timestamp) {
+function insertMessage(index, fromID, content, timestamp, replyIndex) {
     let user = users[fromID];
     let shouldScroll = messageContainer.scrollTop + messageContainer.clientHeight >= messageContainer.scrollHeight - 2;
     let previousMessageElement;
@@ -830,7 +838,7 @@ function insertMessage(index, fromID, content, timestamp) {
     if (content === "") {
         return;
     }
-    if (previousMessageElement && timestamp.getTime() - new Date(previousMessageElement.dataset.timestamp).getTime() < 300000) {
+    if (previousMessageElement && timestamp.getTime() - new Date(previousMessageElement.dataset.timestamp).getTime() < 300000 && !replyIndex) {
         let continuationMessageElement = document.importNode(continuationMessageTemplate.content, true);
         continuationMessageElement.querySelector(".message-content").innerHTML = processMessageContents(content);
         continuationMessageElement.firstElementChild.dataset.username = user.username;
@@ -840,6 +848,17 @@ function insertMessage(index, fromID, content, timestamp) {
         messageContainer.insertBefore(continuationMessageElement, messageContainer.children[previousIndex + 1]);
     }
     else {
+        if (replyIndex) {
+            let replyElement = document.importNode(messageReplyTemplate.content, true);
+            replyElement.querySelector(".message-reply-username").textContent = users[messages[replyIndex]?.userID].username || "Unknown";
+            replyElement.querySelector(".message-reply-preview").textContent = messages[replyIndex]?.content;
+            if (previousIndex !== undefined) {
+                messageContainer.insertBefore(replyElement, messageContainer.children[previousIndex + 1]);
+            }
+            else {
+                messageContainer.prepend(replyElement);
+            }
+        }
         let messageElement = document.importNode(messageTemplate.content, true);
         messageElement.querySelector(".message-avatar").src = user.avatar === "DEFAULT" ? "/res/images/default-avatar.png" : user.avatar;
         messageElement.querySelector(".message-username").textContent = user.username;
@@ -851,7 +870,10 @@ function insertMessage(index, fromID, content, timestamp) {
         messageElement.firstElementChild.dataset.id = base64.encodeURL(fromID);
         let messageChild = messageElement.firstElementChild;
         if (previousIndex !== undefined) {
-            messageContainer.insertBefore(messageElement, messageContainer.children[previousIndex + 1]);
+            messageContainer.insertBefore(messageElement, messageContainer.children[previousIndex + (replyIndex ? 2 : 1)]);
+        }
+        else if (replyIndex) {
+            messageContainer.insertBefore(messageElement, messageContainer.children[0].nextSibling);
         }
         else {
             messageContainer.prepend(messageElement);
@@ -1421,6 +1443,11 @@ function closeNotificationRequest() {
     notificationRequest.close();
 }
 
+function replyToMessage() {
+    messageContextMenu.close();
+    replyMessage = parseInt(messageContextMenu.dataset.index);
+}
+
 messageInput.addEventListener("keydown", (event) => {
     if (event.shiftKey) {
         return;
@@ -1504,6 +1531,7 @@ muteCallButton.addEventListener("click", toggleCallMute);
 deafenCallButton.addEventListener("click", toggleCallDeafen);
 videoCallButton.addEventListener("click", toggleVideoCall);
 
+messageContextReply.addEventListener("click", replyToMessage);
 messageContextEdit.addEventListener("click", startEditingMessage);
 messageContextDelete.addEventListener("click", deleteMessage);
 

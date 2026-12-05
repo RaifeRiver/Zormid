@@ -6,6 +6,8 @@
 #include "Channel.h"
 
 namespace zormid::chat {
+	constexpr uint32_t MESSAGE_INFO_FILE_VERSION = 0;
+
 	struct Message;
 
 	class TextChannel : public Channel {

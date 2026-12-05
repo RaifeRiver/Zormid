@@ -12,5 +12,6 @@ namespace zormid::chat {
 		user::manager::UserID fromID;
 		ChannelID channelID;
 		int64_t timestamp;
+		uint32_t replyIndex = UINT32_MAX;
 	};
 }
