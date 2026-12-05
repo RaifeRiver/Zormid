@@ -16,7 +16,11 @@ namespace zormid::net::http {
 		SSL* ssl = SSL_new(util::ssl::getSSLContext());
 		SSL_set_fd(ssl, socket.getFD());
 		SSL_set_tlsext_host_name(ssl, host.c_str());
+#if OPENSSL_VERSION_MAJOR >= 4
 		SSL_set1_dnsname(ssl, host.c_str());
+#else
+		SSL_set1_host(ssl, host.c_str());
+#endif
 		if (SSL_connect(ssl) <= 0) {
 			ERR_print_errors_fp(stderr);
 		}
