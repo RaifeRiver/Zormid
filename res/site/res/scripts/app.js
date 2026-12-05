@@ -1435,7 +1435,12 @@ messageInput.addEventListener("input", (event) => {
         typing = t;
     }
 })
-messageInput.addEventListener("drop", async (event) => uploadMessageFiles(event.dataTransfer.files));
+messageInput.addEventListener("drop", (event) => uploadMessageFiles(event.dataTransfer.files));
+messageInput.addEventListener("paste", async (event) => {
+    if (event.clipboardData) {
+        await uploadMessageFiles(event.clipboardData.files);
+    }
+})
 
 sendButton.addEventListener("click", sendMessage);
 
