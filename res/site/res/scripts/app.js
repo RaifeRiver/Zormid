@@ -441,7 +441,7 @@ api.setUserTypingChangeHandler((info) => {
     if (info.channelID !== currentChannelID) {
         return;
     }
-    if (info.typing) {
+    if (info.typing && !channelTypingUsers.includes(info.userID)) {
         channelTypingUsers.push(info.userID);
     }
     else {
@@ -462,7 +462,7 @@ api.setUserTypingChangeHandler((info) => {
     if (lastUsername) {
         typingString += typingString.length === 0 ? lastUsername : ` and ${lastUsername}`;
     }
-    typingIndicator.textContent = `${typingString} ${channelTypingUsers.length === 1 ? "is" : "are"} typing...`;
+    typingIndicator.textContent = `${typingString.slice(2)} ${channelTypingUsers.length === 1 ? "is" : "are"} typing...`;
 });
 
 api.setCallJoinedHandler(async (joinedID) => {
