@@ -249,8 +249,8 @@ api.setMessageHandler((message) => {
     if (message.channelID !== currentChannelID && message.userID !== userID) {
         return;
     }
-    insertMessage(message.index, message.userID, emojis.toEmojis(message.content), message.timestamp, message.replyIndex);
     messages[message.index] = message;
+    insertMessage(message.index, message.userID, emojis.toEmojis(message.content), message.timestamp, message.replyIndex);
 });
 api.setChannelInfoHandler((info) => {
     if (info.channelID !== currentChannelID) {
@@ -380,8 +380,8 @@ api.setChannelMessagesHandler((messageInfo) => {
         return;
     }
     for (let i = 0; i < messageInfo.messages.length; i++) {
-        insertMessage(messageInfo.firstMessage + i, messageInfo.messages[i].userID, emojis.toEmojis(messageInfo.messages[i].content), messageInfo.messages[i].timestamp, messageInfo.messages[i].replyIndex);
         messages[messageInfo.firstMessage + i] = messageInfo.messages[i];
+        insertMessage(messageInfo.firstMessage + i, messageInfo.messages[i].userID, emojis.toEmojis(messageInfo.messages[i].content), messageInfo.messages[i].timestamp, messageInfo.messages[i].replyIndex);
     }
     if (waitingForChannelMessages) {
         messageContainer.scrollTop = messageContainer.scrollHeight;
@@ -850,7 +850,7 @@ function insertMessage(index, fromID, content, timestamp, replyIndex) {
     else {
         if (replyIndex) {
             let replyElement = document.importNode(messageReplyTemplate.content, true);
-            replyElement.querySelector(".message-reply-username").textContent = users[messages[replyIndex]?.userID].username || "Unknown";
+            replyElement.querySelector(".message-reply-username").textContent = users[messages[replyIndex]?.userID]?.username || "Unknown";
             replyElement.querySelector(".message-reply-preview").textContent = messages[replyIndex]?.content;
             if (previousIndex !== undefined) {
                 messageContainer.insertBefore(replyElement, messageContainer.children[previousIndex + 1]);

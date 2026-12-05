@@ -250,7 +250,7 @@ async function processPacket(packet) {
                 let timestamp = new Date(Number(view.getBigInt64(36 + USER_ID_SIZE + contentSize + usernameSize, true)));
                 let message = {index: index, content: content, username: username, channelID: channelID, userID: userID, timestamp: timestamp};
                 if (view.getUint8(44 + USER_ID_SIZE + contentSize + usernameSize) !== 0) {
-                    message.replyIndex = view.getUint32(45 + USER_ID_SIZE + contentSize + usernameSize);
+                    message.replyIndex = view.getUint32(45 + USER_ID_SIZE + contentSize + usernameSize, true);
                 }
                 messageHandler(message);
             }
