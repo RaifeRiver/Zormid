@@ -88,7 +88,7 @@ function fetchFile(file) {
         }
         let mimeType = response.headers.get("Content-Type") || "unknown";
         if (mimeType.startsWith("image/")) {
-            loadingFile.outerHTML = `<img src="${URL.createObjectURL(await response.blob())}">`;
+            loadingFile.outerHTML = `<img src="${URL.createObjectURL(await response.blob())}" class="markdown-image">`;
         }
         else if (mimeType.startsWith("video/")) {
             let videoElement = videoTemplate.content.cloneNode(true);

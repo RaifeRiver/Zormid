@@ -120,6 +120,8 @@ let notificationAccept = document.getElementById("notification-accept");
 let notificationDeny = document.getElementById("notification-deny");
 let notificationRequestClose = document.getElementById("notification-request-close");
 
+let filePreview = document.getElementById("file-preview");
+
 let portraitMedia = window.matchMedia("(orientation: portrait)");
 let browserDarkTheme = window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -917,6 +919,10 @@ function documentClickHandler(event) {
             message.parentElement.querySelector(".message-content").style.display = "block";
             message.remove();
         }
+    }
+    if (event.target.matches(".markdown-image")) {
+        filePreview.innerHTML = event.target.outerHTML;
+        filePreview.showModal();
     }
 }
 
