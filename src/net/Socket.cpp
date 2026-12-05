@@ -2,11 +2,35 @@
 
 #include <cstring>
 #include <iostream>
+#include <netdb.h>
 #include <unistd.h>
 #include <sys/socket.h>
 
+#include "util/StringHelper.h"
+
 namespace zormid::net {
 	Socket::Socket(const int fd) : mFD(fd) {}
+
+	Socket::Socket(const std::string& address, const uint16_t port) {
+		addrinfo hints = {};
+		hints.ai_family = AF_UNSPEC;
+		hints.ai_socktype = SOCK_STREAM;
+		addrinfo* res = nullptr;
+		if (getaddrinfo(address.c_str(), std::to_string(port).c_str(), &hints, &res) != 0) {
+			mOpen = false;
+			throw std::runtime_error("Error resolving address");
+		}
+		mFD = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
+		if (mFD == -1) {
+			mOpen = false;
+			throw std::runtime_error("Error creating socket");
+		}
+		if (connect(mFD, res->ai_addr, res->ai_addrlen) == -1) {
+			close();
+			throw std::runtime_error("Error connecting to socket");
+		}
+		freeaddrinfo(res);
+	}
 
 	void Socket::write(const void* data, const size_t size) {
 		size_t sent = 0;

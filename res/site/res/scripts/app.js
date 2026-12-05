@@ -115,6 +115,11 @@ let messageContextMenu = document.getElementById("message-context-menu");
 let messageContextEdit = document.getElementById("message-context-edit");
 let messageContextDelete = document.getElementById("message-context-delete");
 
+let notificationRequest = document.getElementById("notification-request");
+let notificationAccept = document.getElementById("notification-accept");
+let notificationDeny = document.getElementById("notification-deny");
+let notificationRequestClose = document.getElementById("notification-request-close");
+
 let portraitMedia = window.matchMedia("(orientation: portrait)");
 let browserDarkTheme = window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -1382,6 +1387,29 @@ function createCallTrack(event, user) {
     }
 }
 
+async function registerServiceWorker() {
+    if (Notification.permission === "default") {
+        notificationRequest.showModal();
+    }
+    await navigator.serviceWorker.register("/res/scripts/worker.js");
+}
+
+async function acceptNotifications() {
+    notificationRequest.close();
+    let permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+        alert("Notification permission not accepted");
+    }
+}
+
+function denyNotifications() {
+    notificationRequest.close();
+}
+
+function closeNotificationRequest() {
+    notificationRequest.close();
+}
+
 messageInput.addEventListener("keydown", (event) => {
     if (event.shiftKey) {
         return;
@@ -1463,6 +1491,10 @@ videoCallButton.addEventListener("click", toggleVideoCall);
 messageContextEdit.addEventListener("click", startEditingMessage);
 messageContextDelete.addEventListener("click", deleteMessage);
 
+notificationAccept.addEventListener("click", acceptNotifications);
+notificationDeny.addEventListener("click", denyNotifications);
+notificationRequestClose.addEventListener("click", closeNotificationRequest);
+
 window.addEventListener("drop", (event) => event.preventDefault());
 window.addEventListener("dragover", (event) => event.preventDefault());
 
@@ -1479,3 +1511,5 @@ if (portraitMedia.matches) {
 }
 
 browserDarkTheme.addEventListener("change", updateTheme);
+
+registerServiceWorker().catch((error) => console.error(`Error registering service worker: ${error}`));

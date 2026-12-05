@@ -27,7 +27,7 @@ namespace zormid::site {
 		return "Internal server error";
 	}
 
-	bool verifySessionCookies(const net::http::HTTPRequestHeader& request) {
+	std::pair<bool, std::optional<user::manager::UserID>> verifySessionCookies(const net::http::HTTPRequestHeader& request) {
 		if (const auto cookieIt = request.headers.find("cookie"); cookieIt != request.headers.end()) {
 			const std::string& cookieHeader = cookieIt->second;
 			std::string userCookie;
@@ -54,15 +54,15 @@ namespace zormid::site {
 			if (!userCookie.empty() && !sessionCookie.empty()) {
 				const std::vector<char> userChars = util::base64::decode(userCookie);
 				if (userChars.size() != user::manager::USER_ID_SIZE) {
-					return false;
+					return {false, {}};
 				}
 				const std::vector<char> sessionChars = util::base64::decode(sessionCookie);
 				if (sessionChars.size() != 17) {
-					return false;
+					return {false, {}};
 				}
 				const user::manager::UserID userID(userChars.data());
 				if (!user::manager::exists(userID)) {
-					return false;
+					return {false, {}};
 				}
 				std::string userAgent = "Unknown";
 				if (const auto userAgentIt = request.headers.find("user-agent"); userAgentIt != request.headers.end()) {
@@ -72,17 +72,17 @@ namespace zormid::site {
 					if (memcmp(sessionChars.data(), static_cast<const char*>(session), 16) == 0) {
 						session.setUserAgent(userAgent);
 						user::manager::unloadUser(userID);
-						return true;
+						return {true, {userID}};
 					}
 				}
 				user::manager::unloadUser(userID);
 			}
 		}
-		return false;
+		return {false, {}};
 	}
 
 	void auth(const net::http::HTTPRequestHeader& request, net::http::HTTPResponseHeader& response) {
-		if (verifySessionCookies(request)) {
+		if (verifySessionCookies(request).first) {
 			response.statusCode = 303;
 			response.statusMessage = "See Other";
 			response.headers["Location"] = "/app/";

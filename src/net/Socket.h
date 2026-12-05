@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -7,6 +8,8 @@ namespace zormid::net {
 	class Socket {
 	public:
 		explicit Socket(int fd);
+
+		explicit Socket(const std::string& address, uint16_t port);
 
 		void write(const void* data, size_t size);
 
@@ -26,6 +29,10 @@ namespace zormid::net {
 
 		[[nodiscard]] bool isOpen() const {
 			return mOpen;
+		}
+
+		[[nodiscard]] int getFD() const {
+			return mFD;
 		}
 
 		void close();

@@ -14,7 +14,7 @@ namespace zormid::util::string {
 	std::vector<std::string> split(const std::string& str, const std::string& delimiter, size_t max) {
 		std::vector<std::string> result;
 		size_t pos = 0;
-		size_t nextPos = 0;
+		size_t nextPos;
 		while ((nextPos = str.find(delimiter, pos)) != std::string::npos) {
 			result.push_back(str.substr(pos, nextPos - pos));
 			pos = nextPos + delimiter.length();

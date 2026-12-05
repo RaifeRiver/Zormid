@@ -66,4 +66,8 @@ namespace zormid::user {
 		}
 		mWriteQueue.clear();
 	}
+
+	void User::subscribePushNotifications(const Subscription& subscription) {
+		mSubscriptions.push_back(subscription);
+	}
 }

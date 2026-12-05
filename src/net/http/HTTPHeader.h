@@ -17,6 +17,13 @@ namespace zormid::net::http {
 		std::string type;
 		std::string path;
 		std::string query;
+
+		void write(Socket& socket);
+
+		void writeHTTPS(const std::string& host);
+
+	private:
+		std::string toString();
 	};
 
 	struct HTTPResponseHeader : HTTPHeader {

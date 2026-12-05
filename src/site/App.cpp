@@ -7,7 +7,7 @@
 
 namespace zormid::site {
 	void app(const net::http::HTTPRequestHeader& request, net::http::HTTPResponseHeader& response) {
-		if (!verifySessionCookies(request)) {
+		if (!verifySessionCookies(request).first) {
 			response.statusCode = 302;
 			response.statusMessage = "Found";
 			response.headers["Content-Type"] = "text/html";

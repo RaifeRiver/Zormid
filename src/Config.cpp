@@ -16,7 +16,7 @@ namespace zormid {
 			if (line.starts_with('#')) {
 				continue;
 			}
-			std::vector<std::string> splitLine = util::string::split(line, "=");
+			std::vector<std::string> splitLine = util::string::split(line, "=", 1);
 			if (splitLine.size() != 2) {
 				continue;
 			}
@@ -25,7 +25,7 @@ namespace zormid {
 					mPort = port;
 				}
 			}
-			if (splitLine[0] == "max_upload_size") {
+			else if (splitLine[0] == "max_upload_size") {
 				try {
 					mMaxUploadSize = std::stoll(splitLine[1]);
 				}
@@ -33,6 +33,12 @@ namespace zormid {
 				if (mMaxUploadSize < -1) {
 					mMaxUploadSize = -1;
 				}
+			}
+			else if (splitLine[0] == "vapid_public_key") {
+				mVapidPublicKey = splitLine[1];
+			}
+			else if (splitLine[0] == "vapid_private_key") {
+				mVapidPrivateKey = splitLine[1];
 			}
 		}
 		save();
@@ -53,9 +59,20 @@ namespace zormid {
 		}
 		file << "# The port of the web server used to connect to Zormid" << std::endl;
 		file << "port=" << mPort << std::endl;
+
 		file << std::endl;
 		file << "# The maximum file size in megabytes to allow uploading" << std::endl;
 		file << "# Set to -1 to disable limit and 0 to disable uploading" << std::endl;
 		file << "max_upload_size=" << mMaxUploadSize << std::endl;
+
+		file << std::endl;
+		file << "# The public VAPID key" << std::endl;
+		file << "# Only required for push notifications" << std::endl;
+		file << "vapid_public_key=" << mVapidPublicKey << std::endl;
+
+		file << std::endl;
+		file << "# The private VAPID key" << std::endl;
+		file << "# Only required for push notifications" << std::endl;
+		file << "vapid_private_key=" << mVapidPrivateKey << std::endl;
 	}
 }

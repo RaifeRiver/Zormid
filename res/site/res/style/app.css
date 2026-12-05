@@ -332,6 +332,7 @@ p {
     margin-left: auto;
     margin-bottom: 0;
     border-radius: var(--shape-radius);
+    outline: none;
 }
 
 .dialog-confirm-button:hover {
@@ -1174,6 +1175,22 @@ summary.channel {
 
 button {
     cursor: pointer;
+}
+
+.dialog-button-container {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    width: 100%;
+}
+
+.dialog-request-button {
+    background-color: var(--theme-secondary-background-color);
+    color: var(--theme-text-color);
+    font-family: var(--theme-font-family), sans-serif;
+    border: var(--theme-border-color) 2px solid;
+    border-radius: var(--shape-radius);
+    outline: none;
 }
 
 @media (orientation: portrait) {

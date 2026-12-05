@@ -12,11 +12,14 @@
 #include "net/http/WebSocket.h"
 #include "site/App.h"
 #include "site/Auth.h"
+#include "site/Subscribe.h"
 #include "user/UserManager.h"
 #include "util/Base64.h"
+#include "util/ES256.h"
 #include "util/FileHelper.h"
 #include "util/FileStream.h"
 #include "util/MimeType.h"
+#include "util/SSL.h"
 #include "util/StringHelper.h"
 
 namespace zormid {
@@ -69,6 +72,9 @@ namespace zormid {
 	Zormid::Zormid() {
 		std::cout << "Starting Zormid server " << ZORMID_VERSION << "..." << std::endl;
 		user::manager::init();
+		const std::vector<char> privateKey = util::base64::decodeURL(mConfig.getVapidPrivateKey());
+		util::es256::init(privateKey.data());
+		util::ssl::init();
 		std::cout << "Starting HTTP server..." << std::endl;
 		mServer = std::make_unique<net::http::HTTPServer>(mConfig.getPort());
 		mServer->setClientHandler([&](net::http::HTTPRequestHeader request, std::unique_ptr<net::Socket> client) {
@@ -126,6 +132,12 @@ namespace zormid {
 				client->close();
 				return;
 			}
+			if (request.path == "/subscribe") {
+				site::subscribe(request, response);
+				response.write(*client);
+				client->close();
+				return;
+			}
 			if (request.path == "/") {
 				const std::optional<std::string> data = util::file::readFile("../res/site/home.html");
 				if (!data.has_value()) {
@@ -140,10 +152,13 @@ namespace zormid {
 				client->close();
 				return;
 			}
-			const std::optional<std::string> data = util::file::readFile("../res/site/" + request.path);
+			std::optional<std::string> data = util::file::readFile("../res/site/" + request.path);
 			if (!data.has_value()) {
 				write404Message(client);
 				return;
+			}
+			if (request.path == "/res/scripts/worker.js") {
+				data = {util::string::replaceAll(*data, "%VAPID_PUBLIC_KEY%", mConfig.getVapidPublicKey())};
 			}
 			response.statusCode = 200;
 			response.statusMessage = "OK";

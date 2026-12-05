@@ -9,7 +9,7 @@
 
 namespace zormid::user {
 	constexpr std::string USER_FILE_HEADER = "ZORMUSER";
-	constexpr uint32_t USER_FILE_VERSION = 4;
+	constexpr uint32_t USER_FILE_VERSION = 5;
 
 	struct Session {
 		explicit Session(const char* id, std::string userAgent);
@@ -32,6 +32,13 @@ namespace zormid::user {
 	struct UserChannel {
 		chat::ChannelID id;
 		uint32_t lastMessage = UINT32_MAX;
+	};
+
+	struct Subscription {
+		std::string endpoint;
+		std::string p256dhKey;
+		std::string authKey;
+		std::string origin;
 	};
 
 	class User {
@@ -106,6 +113,12 @@ namespace zormid::user {
 
 		void clearWriteQueue();
 
+		[[nodiscard]] std::vector<Subscription>& getSubscriptions() {
+			return mSubscriptions;
+		}
+
+		void subscribePushNotifications(const Subscription& subscription);
+
 	private:
 		manager::UserID mID;
 		char mPasswordSalt[16] = {};
@@ -115,6 +128,7 @@ namespace zormid::user {
 		std::vector<Session> mSessions = {};
 		std::vector<manager::UserID> mFriends = {};
 		std::vector<UserChannel> mChannels = {};
+		std::vector<Subscription> mSubscriptions = {};
 		uint32_t mActiveUses = 0;
 		uint32_t mActiveClients = 0;
 		uint32_t mTypingClients = 0;

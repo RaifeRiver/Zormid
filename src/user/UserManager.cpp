@@ -230,6 +230,21 @@ namespace zormid::user::manager {
 			}
 			user.getChannels().push_back({.id = chat::ChannelID(channelID), .lastMessage = lastMessage});
 		}
+		if (version > 4) {
+			uint32_t subscriptionCount;
+			*fileStream >> subscriptionCount;
+			for (uint32_t i = 0; i < subscriptionCount; i++) {
+				std::string endpoint;
+				*fileStream >> endpoint;
+				std::string p256dhKey;
+				*fileStream >> p256dhKey;
+				std::string authKey;
+				*fileStream >> authKey;
+				std::string origin;
+				*fileStream >> origin;
+				user.getSubscriptions().emplace_back(endpoint, p256dhKey, authKey, origin);
+			}
+		}
 		user.setActiveUses(1);
 		users.emplace(id, user);
 		return users.at(id);
@@ -269,6 +284,13 @@ namespace zormid::user::manager {
 		for (const auto& [channelID, lastMessage]: user.getChannels()) {
 			fileStream.write(static_cast<const char*>(channelID), 20);
 			fileStream << lastMessage;
+		}
+		fileStream << static_cast<uint32_t>(user.getSubscriptions().size());
+		for (const auto& [endpoint, p256dhKey, authKey, origin]: user.getSubscriptions()) {
+			fileStream << endpoint;
+			fileStream << p256dhKey;
+			fileStream << authKey;
+			fileStream << origin;
 		}
 		users.erase(id);
 	}
