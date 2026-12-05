@@ -462,7 +462,10 @@ api.setUserTypingChangeHandler((info) => {
     if (lastUsername) {
         typingString += typingString.length === 0 ? lastUsername : ` and ${lastUsername}`;
     }
-    typingIndicator.textContent = `${typingString.slice(2)} ${channelTypingUsers.length === 1 ? "is" : "are"} typing...`;
+    else {
+        typingString = typingString.substring(2);
+    }
+    typingIndicator.textContent = `${typingString} ${channelTypingUsers.length === 1 ? "is" : "are"} typing...`;
 });
 
 api.setCallJoinedHandler(async (joinedID) => {
@@ -685,7 +688,7 @@ function changeChannel(channelID) {
             mainArea.style.display = "flex";
         }
     }
-    else {
+    else if(typing) {
         api.setTyping(false, currentChannelID);
     }
     if (currentChannelType !== type) {
@@ -768,8 +771,10 @@ function openFriendsList() {
     }
     history.pushState({}, "", "/app/");
     document.title = "Zormid - Friends";
+    if (typing) {
+        api.setTyping(false, currentChannelID);
+    }
     typing = false;
-    api.setTyping(false, currentChannelID);
     currentChannelID = undefined;
     currentChannelType = undefined;
     textChannelContainer.style.display = "none";
