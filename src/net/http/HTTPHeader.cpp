@@ -1,6 +1,7 @@
 #include "HTTPHeader.h"
 
 #include <iostream>
+#include <thread>
 #include <openssl/err.h>
 #include <openssl/ssl.h>
 
@@ -12,27 +13,29 @@ namespace zormid::net::http {
 	}
 
 	void HTTPRequestHeader::writeHTTPS(const std::string& host) {
-		Socket socket(host, 443);
-		SSL* ssl = SSL_new(util::ssl::getSSLContext());
-		SSL_set_fd(ssl, socket.getFD());
-		SSL_set_tlsext_host_name(ssl, host.c_str());
-#if OPENSSL_VERSION_MAJOR >= 4
-		SSL_set1_dnsname(ssl, host.c_str());
-#else
-		SSL_set1_host(ssl, host.c_str());
-#endif
-		if (SSL_connect(ssl) <= 0) {
-			ERR_print_errors_fp(stderr);
-		}
 		const std::string str = toString();
-		SSL_write(ssl, str.c_str(), static_cast<int>(str.size()));
-		char buffer[4096];
-		if (SSL_read(ssl, buffer, sizeof(buffer)) == 0) {
-			ERR_print_errors_fp(stderr);
-		}
-		SSL_shutdown(ssl);
-		SSL_free(ssl);
-		socket.close();
+		std::thread([host, str] {
+			Socket socket(host, 443);
+			SSL* ssl = SSL_new(util::ssl::getSSLContext());
+			SSL_set_fd(ssl, socket.getFD());
+			SSL_set_tlsext_host_name(ssl, host.c_str());
+	#if OPENSSL_VERSION_MAJOR >= 4
+			SSL_set1_dnsname(ssl, host.c_str());
+	#else
+			SSL_set1_host(ssl, host.c_str());
+	#endif
+			if (SSL_connect(ssl) <= 0) {
+				ERR_print_errors_fp(stderr);
+			}
+			SSL_write(ssl, str.c_str(), static_cast<int>(str.size()));
+			char buffer[4096];
+			if (SSL_read(ssl, buffer, sizeof(buffer)) == 0) {
+				ERR_print_errors_fp(stderr);
+			}
+			SSL_shutdown(ssl);
+			SSL_free(ssl);
+			socket.close();
+		}).detach();
 	}
 
 	std::string HTTPRequestHeader::toString() {
