@@ -401,7 +401,7 @@ namespace zormid::client {
 		const uint32_t index = textChannel->send({.content = message, .from = mUser->getUsername(), .fromID = mUser->getID(), .channelID = channelID, .timestamp = timestamp, .replyIndex = replyIndex});
 		for (const user::manager::UserID& userID : textChannel->getUsers()) {
 			user::User& user = user::manager::loadUser(userID);
-			if (std::vector<user::Subscription>& subscriptions = user.getSubscriptions(); !subscriptions.empty()) {
+			if (std::vector<user::Subscription>& subscriptions = user.getSubscriptions(); !subscriptions.empty() && userID != mUser->getID()) {
 				net::http::PayloadWriter bodyWriter;
 				bodyWriter << 0x0u;
 				bodyWriter << message;
