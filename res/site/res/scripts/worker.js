@@ -82,6 +82,9 @@ self.addEventListener("notificationclick", (event) => {
                 }
             }
             return clients.openWindow(`${windowURL}c/${event.notification.data.channelID}`);
-        })());
+        })().then((client) => client.postMessage({
+            type: "change-channel",
+            channelID: event.notification.data.channelID
+        })));
     }
 });

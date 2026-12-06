@@ -1386,6 +1386,14 @@ async function registerServiceWorker() {
     await navigator.serviceWorker.register("/res/scripts/worker.js", {
         type: "module"
     });
+    navigator.serviceWorker.addEventListener("message", (event) => {
+        if (event.data.type === "change-channel") {
+            let channelID = base64.decodeURL(event.data.channelID);
+            if (channels[channelID]) {
+                changeChannel(channelID);
+            }
+        }
+    });
 }
 
 async function acceptNotifications() {
