@@ -411,7 +411,7 @@ p {
     font-family: var(--theme-font-family), sans-serif;
     font-size: 20px;
     margin-left: 1vw;
-    max-width: 22vw;
+    width: 22vw;
     overflow: hidden;
     mask-image: linear-gradient(to right, black calc(100% - 3vw), transparent 100%);
 }
@@ -1187,7 +1187,7 @@ summary.channel {
     position: absolute;
     bottom: 5px;
     left: 5px;
-    max-width: 40%;
+    width: 40%;
     mask-image: linear-gradient(to right, black calc(100% - 3vw), transparent 100%);
 }
 
