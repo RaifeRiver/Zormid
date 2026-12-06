@@ -429,8 +429,10 @@ api.setUserTypingChangeHandler((info) => {
     if (info.channelID !== currentChannelID) {
         return;
     }
-    if (info.typing && !channelTypingUsers.includes(info.userID)) {
-        channelTypingUsers.push(info.userID);
+    if (info.typing) {
+        if (!channelTypingUsers.includes(info.userID)) {
+            channelTypingUsers.push(info.userID);
+        }
     }
     else {
         channelTypingUsers.splice(channelTypingUsers.indexOf(info.userID), 1);
