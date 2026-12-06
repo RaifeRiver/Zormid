@@ -57,6 +57,7 @@ body {
     max-width: 90%;
     overflow: hidden;
     mask-image: linear-gradient(to right, black calc(90cqw - 3vw), transparent 90cqw);
+    text-wrap-mode: nowrap;
 }
 
 .message-content {
@@ -298,6 +299,7 @@ p {
     align-self: center;
     width: 92%;
     mask-image: linear-gradient(to right, black calc(100% - 3vw), transparent 100%);
+    text-wrap-mode: nowrap;
 }
 
 #add-channel-friends {
@@ -467,6 +469,7 @@ p {
     align-self: center;
     max-width: 80%;
     mask-image: linear-gradient(to right, black calc(80cqw - 3vw), transparent 80cqw);
+    text-wrap-mode: nowrap;
 }
 
 #emoji-list, #insert-input {
@@ -1189,6 +1192,7 @@ summary.channel {
     left: 5px;
     width: 40%;
     mask-image: linear-gradient(to right, black calc(100% - 3vw), transparent 100%);
+    text-wrap-mode: nowrap;
 }
 
 .call-video {
@@ -1255,6 +1259,7 @@ button {
     mask-image: linear-gradient(to right, black calc(40cqw - 3vw), transparent 40cqw);
     font-weight: bold;
     color: var(--theme-secondary-text-color);
+    text-wrap-mode: nowrap;
 }
 
 .message-reply-preview {
@@ -1280,6 +1285,7 @@ button {
 
 #message-current-reply-username {
     font-weight: bold;
+    text-wrap-mode: nowrap;
 }
 
 #message-current-reply-cancel {
