@@ -245,6 +245,20 @@ api.setChannelListRequestHandler((list) => {
         if (history.state) {
             setState(history.state);
         }
+        else {
+            let path = window.location.pathname;
+            if (path.startsWith("/app/c/") && path.length === 34) {
+                try {
+                    let channelID = base64.decodeURL(path.substring(7));
+                    if (channels[channelID]) {
+                        changeChannel(channelID);
+                    }
+                }
+                catch (e) {
+                    console.error("Invalid channel ID in path");
+                }
+            }
+        }
     }
 });
 api.setMessageHandler((message) => {
@@ -1369,7 +1383,9 @@ async function registerServiceWorker() {
     if (Notification.permission === "default") {
         notificationRequest.showModal();
     }
-    await navigator.serviceWorker.register("/res/scripts/worker.js");
+    await navigator.serviceWorker.register("/res/scripts/worker.js", {
+        type: "module"
+    });
 }
 
 async function acceptNotifications() {

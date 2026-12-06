@@ -62,9 +62,6 @@ namespace zormid::util::base64 {
 				value &= (1 << bits) - 1;
 			}
 		}
-		if (bits > 0) {
-			output.push_back(static_cast<char>(value << (8 - bits)));
-		}
 		return output;
 	}
 

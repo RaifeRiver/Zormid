@@ -57,7 +57,7 @@ namespace zormid::site {
 					return {false, {}};
 				}
 				const std::vector<char> sessionChars = util::base64::decode(sessionCookie);
-				if (sessionChars.size() != 17) {
+				if (sessionChars.size() != 16) {
 					return {false, {}};
 				}
 				const user::manager::UserID userID(userChars.data());

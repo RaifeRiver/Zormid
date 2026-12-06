@@ -11,6 +11,7 @@
 #include "util/Base64.h"
 #include "util/ES256.h"
 #include "util/FileStream.h"
+#include "util/PushPayload.h"
 #include "util/StringHelper.h"
 
 namespace zormid::client {
@@ -400,22 +401,34 @@ namespace zormid::client {
 		const uint32_t index = textChannel->send({.content = message, .from = mUser->getUsername(), .fromID = mUser->getID(), .channelID = channelID, .timestamp = timestamp, .replyIndex = replyIndex});
 		for (const user::manager::UserID& userID : textChannel->getUsers()) {
 			user::User& user = user::manager::loadUser(userID);
-			for (const user::Subscription& subscription: user.getSubscriptions()) {
-				net::http::HTTPRequestHeader requestHeader = {};
-				requestHeader.type = "POST";
-				std::vector<std::string> splitEndpoint = util::string::split(subscription.endpoint, "/", 3);
-				const std::string& domain = splitEndpoint[2];
-				const std::string url = "/" + splitEndpoint[3];
-				requestHeader.path = url;
-				std::string authPayload = R"({"aud":"https://)" + domain + R"(","exp":)" + std::to_string(std::time(nullptr) + 43200) + R"(,"sub":")" + subscription.origin + R"("})";
-				std::string encodedAuthPayload = util::base64::encodeURL(authPayload.c_str(), authPayload.length());
-				std::string unsignedAuth = "eyJ0eXAiOiJKV1QiLCJhbGciOiJFUzI1NiJ9." + encodedAuthPayload;
-				std::vector<uint8_t> signedAuthBytes = util::es256::sign(unsignedAuth.c_str(), unsignedAuth.length());
-				std::string signedAuth = util::base64::encodeURL(signedAuthBytes.data(), signedAuthBytes.size());
-				requestHeader.headers["Authorization"] = "vapid t=" + unsignedAuth + "." += signedAuth + ",k=" + Zormid::getInstance().getConfig().getVapidPublicKey();
-				requestHeader.headers["Host"] = domain;
-				requestHeader.headers["TTL"] = "86400";
-				requestHeader.writeHTTPS(domain);
+			if (std::vector<user::Subscription>& subscriptions = user.getSubscriptions(); !subscriptions.empty()) {
+				net::http::PayloadWriter bodyWriter;
+				bodyWriter << 0x0u;
+				bodyWriter << message;
+				bodyWriter << user.getAvatar();
+				bodyWriter << channelID;
+				bodyWriter << mUser->getUsername();
+				net::http::PayloadData body = bodyWriter.buildPayload();
+				for (const auto& [endpoint, p256dhKey, authKey, origin]: subscriptions) {
+					net::http::HTTPRequestHeader requestHeader = {};
+					requestHeader.type = "POST";
+					std::vector<std::string> splitEndpoint = util::string::split(endpoint, "/", 3);
+					const std::string& domain = splitEndpoint[2];
+					const std::string url = "/" + splitEndpoint[3];
+					requestHeader.path = url;
+					std::string authPayload = R"({"aud":"https://)" + domain + R"(","exp":)" + std::to_string(std::time(nullptr) + 43200) + R"(,"sub":")" += origin + R"("})";
+					std::string encodedAuthPayload = util::base64::encodeURL(authPayload.c_str(), authPayload.length());
+					std::string unsignedAuth = "eyJ0eXAiOiJKV1QiLCJhbGciOiJFUzI1NiJ9." + encodedAuthPayload;
+					std::vector<uint8_t> signedAuthBytes = util::es256::sign(unsignedAuth.c_str(), unsignedAuth.length());
+					std::string signedAuth = util::base64::encodeURL(signedAuthBytes.data(), signedAuthBytes.size());
+					requestHeader.headers["Authorization"] = "vapid t=" + unsignedAuth + "." += signedAuth + ",k=" + Zormid::getInstance().getConfig().getVapidPublicKey();
+					requestHeader.headers["Host"] = domain;
+					requestHeader.headers["TTL"] = "86400";
+					std::vector<uint8_t> encryptedBody = util::push_payload::encryptPushPayload(body.data, body.size, util::base64::decodeURL(p256dhKey), util::base64::decodeURL(authKey));
+					requestHeader.body = std::string(encryptedBody.begin(), encryptedBody.end());
+					requestHeader.headers["Content-Encoding"] = "aes128gcm";
+					requestHeader.writeHTTPS(domain);
+				}
 			}
 			if (!user::manager::isActive(userID)) {
 				continue;
