@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <iostream>
 #include <ranges>
-#include <unistd.h>
+#include <thread>
 
 #include "CommandProcessor.h"
 #include "client/Client.h"
@@ -24,6 +24,7 @@
 
 namespace zormid {
 	void Zormid::run() {
+		std::chrono::time_point<std::chrono::steady_clock> previousTime = std::chrono::steady_clock::now();
 		while (mRunning) {
 			mServer->accept();
 			for (uint32_t i = 0; i < mClients.size(); i++) {
@@ -39,7 +40,10 @@ namespace zormid {
 				user.clearWriteQueue();
 			}
 			command::processInput(*this);
-			usleep(10000);
+			std::chrono::time_point<std::chrono::steady_clock> time = std::chrono::steady_clock::now();
+			auto loopTime = std::chrono::duration_cast<std::chrono::milliseconds>(time - previousTime);
+			previousTime = time;
+			std::this_thread::sleep_for(std::chrono::milliseconds(10) - loopTime);
 		}
 		user::manager::unloadAllUsers();
 	}
