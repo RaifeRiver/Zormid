@@ -326,6 +326,11 @@ async function processPacket(packet) {
                     uploadFailedHandler(base64.encodeURL(fileID), "File too large");
                 }
             }
+            else if (status === 2) {
+                if (fileUploadSuccessHandler) {
+                    fileUploadSuccessHandler(base64.encodeURL(fileID));
+                }
+            }
             delete pendingUploads[fileID];
             break;
         case 0x8:
