@@ -103,11 +103,12 @@ body {
     border: none;
     background-color: var(--theme-border-color);
     vertical-align: bottom;
-    height: 3vh;
+    height: calc(3vh + 4px);
     aspect-ratio: 1/1;
     color: var(--theme-text-color);
     align-self: flex-start;
     border-radius: var(--shape-radius);
+    padding: 0;
 }
 
 .popup-menu[open] {
@@ -470,26 +471,30 @@ p {
 
 #emoji-list, #insert-input {
     background-color: var(--theme-secondary-background-color);
-    border: var(--theme-border-color) 2px solid;
     color: var(--theme-text-color);
     margin-right: 0.5vw;
     height: 3vh;
-    box-sizing: border-box;
     aspect-ratio: 1/1;
-    align-content: center;
-    justify-content: center;
     position: relative;
-    border-radius: var(--shape-radius);
 }
 
 #emoji-list:hover {
     background-color: var(--theme-background-color);
 }
 
-#emoji-list summary {
+#emoji-list summary, #insert-input summary {
     list-style: none;
-    text-align: center;
     cursor: pointer;
+    box-sizing: content-box;
+    aspect-ratio: 1/1;
+    height: 3vh;
+    border: var(--theme-border-color) 2px solid;
+    border-radius: var(--shape-radius);
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
 }
 
 #emoji-list-container {
@@ -698,12 +703,6 @@ a {
 
 #insert-input:hover {
     background-color: var(--theme-background-color);
-}
-
-#insert-input summary {
-    list-style: none;
-    text-align: center;
-    cursor: pointer;
 }
 
 #insert-input-container {
