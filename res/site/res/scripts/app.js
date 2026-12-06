@@ -684,6 +684,7 @@ function changeChannel(channelID) {
     }
     else if(typing) {
         api.setTyping(false, currentChannelID);
+        typing = false;
     }
     if (currentChannelType !== type) {
         if (type === api.CHANNEL_TYPE_TEXT) {
@@ -696,7 +697,6 @@ function changeChannel(channelID) {
         }
     }
     channelTypingUsers.length = 0;
-    typing = false;
     messages = {};
     currentChannelID = channelID;
     if (type === api.CHANNEL_TYPE_TEXT) {
@@ -768,6 +768,7 @@ function openFriendsList() {
     document.title = "Zormid - Friends";
     if (typing) {
         api.setTyping(false, currentChannelID);
+        typing = false;
     }
     typing = false;
     currentChannelID = undefined;
