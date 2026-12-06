@@ -1238,11 +1238,12 @@ button {
 }
 
 .message-reply-container {
+    margin-top: 1vh;
     margin-left: 7vh;
     margin-bottom: -1.2vh;
     display: flex;
     flex-direction: row;
-    gap: 1vw;
+    gap: 0.5vw;
     font-size: 14px;
     width: 80%;
     mask-image: linear-gradient(to right, black calc(100% - 3vw), transparent 100%);
@@ -1252,6 +1253,8 @@ button {
 .message-reply-username {
     max-width: 40%;
     mask-image: linear-gradient(to right, black calc(40cqw - 3vw), transparent 40cqw);
+    font-weight: bold;
+    color: var(--theme-secondary-text-color);
 }
 
 .message-reply-preview {
@@ -1272,7 +1275,7 @@ button {
     flex-direction: row;
     align-content: center;
     padding-left: 0.5vw;
-    gap: 1vw;
+    gap: 0.5vw;
 }
 
 #message-current-reply-username {
@@ -1428,5 +1431,9 @@ button {
 
     .context-menu button {
         height: 5vh;
+    }
+
+    .message-reply-container {
+        margin-left: 11vw;
     }
 }
