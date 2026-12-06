@@ -1260,6 +1260,31 @@ button {
     text-wrap-mode: nowrap;
 }
 
+#message-current-reply {
+    height: 3vh;
+    background-color: var(--theme-secondary-background-color);
+    margin: auto 2vw -3px;
+    border-top-left-radius: var(--shape-radius);
+    border-top-right-radius: var(--shape-radius);
+    border: var(--theme-border-color) 2px solid;
+    border-bottom: none;
+    display: flex;
+    flex-direction: row;
+    align-content: center;
+    padding-left: 0.5vw;
+    gap: 1vw;
+}
+
+#message-current-reply-username {
+    font-weight: bold;
+}
+
+#message-current-reply-cancel {
+    background: var(--theme-border-color);
+    border: none;
+    margin-left: auto;
+}
+
 @media (orientation: portrait) {
     #main-area {
         display: none;

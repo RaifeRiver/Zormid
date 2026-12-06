@@ -17,6 +17,9 @@ let continuationMessageTemplate = document.getElementById("continuation-message-
 let messageReplyTemplate  = document.getElementById("message-reply-template");
 let messageContainer = document.getElementById("message-container");
 let typingIndicator = document.getElementById("typing-indicator");
+let messageCurrentReply = document.getElementById("message-current-reply");
+let messageCurrentReplyPreview = document.getElementById("message-current-reply-preview");
+let messageCurrentReplyCancel = document.getElementById("message-current-reply-cancel");
 
 let voiceChannelContainer = document.getElementById("voice-channel-container");
 let joinCallButton = document.getElementById("voice-controls-join");
@@ -593,6 +596,7 @@ function sendMessage() {
     messageInput.value = "";
     messageContainer.scrollTop = messageContainer.scrollHeight;
     messageInput.dispatchEvent(new Event("input"));
+    messageCurrentReply.style.display = "none";
     replyMessage = undefined;
 }
 
@@ -1387,6 +1391,10 @@ function closeNotificationRequest() {
 function replyToMessage() {
     messageContextMenu.close();
     replyMessage = parseInt(messageContextMenu.dataset.index);
+    messageCurrentReplyPreview.textContent = messages[replyMessage].content;
+    messageCurrentReply.dataset.userId = base64.encodeURL(messages[replyMessage].userID);
+    users.initElement(messageCurrentReply);
+    messageCurrentReply.style.display = "flex";
 }
 
 function addManageChannelUser(user, add) {
@@ -1443,6 +1451,11 @@ async function toggleScreenSharing() {
     }
 }
 
+function cancelMessageReply() {
+    messageCurrentReply.style.display = "none";
+    replyMessage = undefined;
+}
+
 messageInput.addEventListener("keydown", (event) => {
     if (event.shiftKey) {
         return;
@@ -1465,13 +1478,15 @@ messageInput.addEventListener("input", (event) => {
         api.setTyping(t, currentChannelID);
         typing = t;
     }
-})
+});
 messageInput.addEventListener("drop", (event) => uploadMessageFiles(event.dataTransfer.files));
 messageInput.addEventListener("paste", async (event) => {
     if (event.clipboardData) {
         await uploadMessageFiles(event.clipboardData.files);
     }
-})
+});
+
+messageCurrentReplyCancel.addEventListener("click", cancelMessageReply);
 
 sendButton.addEventListener("click", sendMessage);
 
