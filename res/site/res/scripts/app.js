@@ -540,7 +540,7 @@ api.setCallLeftHandler((channelID, leftID) => {
 
 api.setCallChannelJoinedHandler((channelID, joinedID) => {
     let userElement = voiceChannelUserTemplate.content.cloneNode(true);
-    userElement.dataset.userId = base64.encodeURL(joinedID);
+    userElement.firstElementChild.dataset.userId = base64.encodeURL(joinedID);
     users.initElement(userElement);
     voiceChannelUsers.appendChild(userElement);
 });
