@@ -3,6 +3,7 @@ import * as base64 from "./base64.js";
 import * as cookies from "./cookies.js";
 import * as emojis from "./emojis.js";
 import * as markdown from "./markdown.js";
+import * as users from "./users.js";
 
 let appContainer = document.getElementById("app-container");
 let loadingScreen = document.getElementById("loading-screen");
@@ -138,7 +139,6 @@ let connectionAttempts = 0;
 let emojiEntries = [];
 let currentUserSettingsContent = userSettingsProfile;
 let uploadType;
-let users = {};
 let connected = false;
 let typing = false;
 let stateSet = false;
@@ -177,15 +177,14 @@ api.setConnectHandler(() => {
     api.authenticate(userID, atob(sessionCookie));
 });
 api.setAuthHandler((info) => {
-    userNameDisplay.textContent = info.username;
-    userSettingsProfileUsername.value = info.username;
+    info.userID = userID;
 
-    let avatar = info.avatar === "DEFAULT" ? "/res/images/default-avatar.png" : info.avatar;
-    userAvatar.src = avatar;
-    userSettingsProfileAvatar.src = avatar;
+    users.updateUserData(info);
 
-    setUserInfo(userID, info);
-    addUserElement(userID, userInfoContainer);
+    userInfoContainer.dataset.userId = base64.encodeURL(userID);
+    users.initElement(userInfoContainer);
+    userSettingsProfile.dataset.userId = base64.encodeURL(userID);
+    users.initElement(userSettingsProfile);
 
     const addFriendCookie = cookies.getCookie("add-friend");
     if (addFriendCookie) {
@@ -211,13 +210,13 @@ api.setFriendListRequestHandler((f) => {
     friendContainer.appendChild(addFriendElement);
     document.getElementById("add-friend").addEventListener("click", openAddFriendMenu);
     for (let friend of friends) {
+        users.updateUserData(friend);
         let friendElement = document.importNode(friendTemplate.content, true).firstElementChild;
-        friendElement.querySelector(".friend-avatar").src = friend.avatar;
-        friendElement.querySelector(".friend-username").textContent = friend.username;
+        friendElement.dataset.userId = base64.encodeURL(friend.userID);
+        users.initElement(friendElement)
         friendContainer.appendChild(friendElement);
-        addUserElement(friend.userID, friendElement);
-        setUserInfo(friend.userID, friend);
     }
+    sortFriends();
 });
 api.setUsernameRequestHandler((username, userID) => {
     if (openingAcceptFriendMenu && userID === acceptFriendUserID) {
@@ -273,7 +272,6 @@ api.setChannelInfoHandler((info) => {
     let manageUsersElement = userListManageTemplate.content.cloneNode(true);
     manageUsersElement.querySelector("#user-list-manage-users").addEventListener("click", manageChannelUsers);
     userListContainer.appendChild(manageUsersElement);
-    userListManageUsersUsers.replaceChildren();
     let currentChannel = info;
     while (currentChannel.parent) {
         let channel = channels[currentChannel.parent];
@@ -282,38 +280,21 @@ api.setChannelInfoHandler((info) => {
         }
         currentChannel = channel;
     }
+    userListManageUsersUsers.replaceChildren();
     if (currentChannel.users) {
         for (let user of currentChannel.users) {
+            users.updateUserData(user);
             let userElement = userListUserTemplate.content.cloneNode(true);
-            userElement.querySelector(".user-list-avatar").src = user.avatar;
-            userElement.querySelector(".user-list-username").textContent = user.username;
-            addUserElement(user.userID, userElement.firstElementChild);
+            userElement.firstElementChild.dataset.userId = base64.encodeURL(user.userID);
+            users.initElement(userElement.firstElementChild);
             userListContainer.appendChild(userElement);
-            let manageElement = addChannelFriendTemplate.content.cloneNode(true);
-            manageElement.querySelector(".add-channel-friend-name").textContent = user.username;
-            let manageButton = manageElement.querySelector(".add-channel-friend-button");
-            manageButton.textContent = "Remove";
-            manageButton.addEventListener("click", (e) => {
-                e.target.textContent = e.target.textContent === "Add" ? "Remove" : "Add";
-            });
-            manageElement.firstElementChild.dataset.id = base64.encodeURL(user.userID);
-            addUserElement(user.userID, manageElement.firstElementChild);
-            userListManageUsersUsers.appendChild(manageElement);
-            setUserInfo(user.userID, user);
+            addManageChannelUser(user, false);
         }
         for (let user of friends) {
             if (currentChannel.users.map(user => user.userID).includes(user.userID)) {
                 continue;
             }
-            let manageElement = addChannelFriendTemplate.content.cloneNode(true);
-            manageElement.querySelector(".add-channel-friend-name").textContent = user.username;
-            let manageButton = manageElement.querySelector(".add-channel-friend-button");
-            manageButton.textContent = "Add";
-            manageButton.addEventListener("click", (e) => {
-                e.target.textContent = e.target.textContent === "Add" ? "Remove" : "Add";
-            });
-            manageElement.firstElementChild.dataset.id = base64.encodeURL(user.userID);
-            userListManageUsersUsers.appendChild(manageElement);
+            addManageChannelUser(user, true);
         }
     }
     if (info.channelType === api.CHANNEL_TYPE_TEXT) {
@@ -326,11 +307,8 @@ api.setChannelInfoHandler((info) => {
         voiceChannelUsers.replaceChildren();
         for (let activeUser of info.activeUsers) {
             let userElement = voiceChannelUserTemplate.content.cloneNode(true);
-            let user = users[activeUser];
-            userElement.querySelector(".voice-channel-user-avatar").src = user.avatar === "DEFAULT" ? "/res/images/default-avatar.png" : user.avatar;
-            userElement.querySelector(".voice-channel-user-username").textContent = user.username;
-            userElement.querySelector(".voice-channel-user").dataset.id = base64.encodeURL(activeUser);
-            addUserElement(activeUser, userElement);
+            userElement.dataset.userId = base64.encodeURL(activeUser);
+            users.initElement(userElement);
             voiceChannelUsers.appendChild(userElement);
         }
     }
@@ -432,7 +410,7 @@ api.setSessionsRequestHandler((sessions) => {
     }
 });
 
-api.setUserInfoHandler((info) => setUserInfo(info.userID, info));
+api.setUserInfoHandler(users.updateUserData);
 
 api.setChannelAddHandler((channel) => {
     channels[channel.channelID] = channel;
@@ -468,7 +446,7 @@ api.setUserTypingChangeHandler((info) => {
         if (lastUsername) {
             typingString += ", " + lastUsername;
         }
-        lastUsername = users[userID]?.username || "Unknown";
+        lastUsername = users.getUserData(userID)?.username || "Unknown";
     }
     if (lastUsername) {
         typingString += typingString.length === 0 ? lastUsername : ` and ${lastUsername}`;
@@ -563,11 +541,8 @@ api.setCallLeftHandler((channelID, leftID) => {
 
 api.setCallChannelJoinedHandler((channelID, joinedID) => {
     let userElement = voiceChannelUserTemplate.content.cloneNode(true);
-    let user = users[joinedID];
-    userElement.querySelector(".voice-channel-user-avatar").src = user.avatar === "DEFAULT" ? "/res/images/default-avatar.png" : user.avatar;
-    userElement.querySelector(".voice-channel-user-username").textContent = user.username;
-    userElement.querySelector(".voice-channel-user").dataset.id = base64.encodeURL(joinedID);
-    addUserElement(joinedID, userElement);
+    userElement.dataset.userId = base64.encodeURL(joinedID);
+    users.initElement(userElement);
     voiceChannelUsers.appendChild(userElement);
 });
 
@@ -807,7 +782,7 @@ function processMessageContents(message) {
 }
 
 function insertMessage(index, fromID, content, timestamp, replyIndex) {
-    let user = users[fromID];
+    let user = users.getUserData(fromID);
     let shouldScroll = messageContainer.scrollTop + messageContainer.clientHeight >= messageContainer.scrollHeight - 2;
     let previousMessageElement;
     let previousIndex;
@@ -847,14 +822,15 @@ function insertMessage(index, fromID, content, timestamp, replyIndex) {
         continuationMessageElement.firstElementChild.dataset.username = user.username;
         continuationMessageElement.firstElementChild.dataset.index = index;
         continuationMessageElement.firstElementChild.dataset.timestamp = timestamp.toISOString();
-        continuationMessageElement.firstElementChild.dataset.id = base64.encodeURL(fromID);
+        continuationMessageElement.firstElementChild.dataset.userId = base64.encodeURL(fromID);
         messageContainer.insertBefore(continuationMessageElement, messageContainer.children[previousIndex + 1]);
     }
     else {
         if (replyIndex) {
             let replyElement = document.importNode(messageReplyTemplate.content, true);
-            replyElement.querySelector(".message-reply-username").textContent = users[messages[replyIndex]?.userID]?.username || "Unknown";
             replyElement.querySelector(".message-reply-preview").textContent = messages[replyIndex]?.content;
+            replyElement.firstElementChild.dataset.userId = messages[replyIndex]?.userID;
+            users.initElement(replyElement.firstElementChild);
             if (previousIndex !== undefined) {
                 messageContainer.insertBefore(replyElement, messageContainer.children[previousIndex + 1]);
             }
@@ -863,15 +839,13 @@ function insertMessage(index, fromID, content, timestamp, replyIndex) {
             }
         }
         let messageElement = document.importNode(messageTemplate.content, true);
-        messageElement.querySelector(".message-avatar").src = user.avatar === "DEFAULT" ? "/res/images/default-avatar.png" : user.avatar;
-        messageElement.querySelector(".message-username").textContent = user.username;
         messageElement.querySelector(".message-timestamp").textContent = timestamp.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
         messageElement.querySelector(".message-content").innerHTML = processMessageContents(content);
         messageElement.firstElementChild.dataset.username = user.username;
         messageElement.firstElementChild.dataset.index = index;
         messageElement.firstElementChild.dataset.timestamp = timestamp.toISOString();
-        messageElement.firstElementChild.dataset.id = base64.encodeURL(fromID);
-        let messageChild = messageElement.firstElementChild;
+        messageElement.firstElementChild.dataset.userId = base64.encodeURL(fromID);
+        users.initElement(messageElement.firstElementChild);
         if (previousIndex !== undefined) {
             messageContainer.insertBefore(messageElement, messageContainer.children[previousIndex + (replyIndex ? 2 : 1)]);
         }
@@ -881,17 +855,15 @@ function insertMessage(index, fromID, content, timestamp, replyIndex) {
         else {
             messageContainer.prepend(messageElement);
         }
-        addUserElement(fromID, messageChild);
     }
     if (nextMessageElement && new Date(nextMessageElement.dataset.timestamp).getTime() - timestamp.getTime() < 300000) {
-        removeUserElement(fromID, nextMessageElement);
         let modifiedNextElement = document.importNode(continuationMessageTemplate.content, true);
         let contentElement = modifiedNextElement.querySelector(".message-content");
         contentElement.innerHTML = nextMessageElement.querySelector(".message-content").innerHTML;
         modifiedNextElement.firstElementChild.dataset.username = nextMessageElement.dataset.username;
         modifiedNextElement.firstElementChild.dataset.index = nextMessageElement.dataset.index;
         modifiedNextElement.firstElementChild.dataset.timestamp = nextMessageElement.dataset.timestamp;
-        modifiedNextElement.firstElementChild.dataset.id = base64.encodeURL(fromID);
+        modifiedNextElement.firstElementChild.dataset.userId = base64.encodeURL(fromID);
         messageContainer.replaceChild(modifiedNextElement, nextMessageElement);
     }
     if (shouldScroll) {
@@ -1027,13 +999,13 @@ function closeManageChannelUsersMenu() {
 }
 
 function changeChannelUsers() {
-    let users = []
+    let userList = []
     for (let user of userListManageUsersUsers.children) {
         if (user.querySelector(".add-channel-friend-button").textContent === "Remove") {
-            users.push(base64.decodeURL(user.dataset.id));
+            userList.push(base64.decodeURL(user.dataset.userId));
         }
     }
-    api.changeChannelUsers(currentChannelID, users);
+    api.changeChannelUsers(currentChannelID, userList);
     userListManageUsersMenu.close();
 }
 
@@ -1075,45 +1047,6 @@ async function uploadAvatarFile(file) {
     api.setAvatar(url);
     userAvatar.src = url;
     userSettingsProfileAvatar.src = url;
-}
-
-function setUserInfo(id, info) {
-    let elements = users[id]?.elements || [];
-    users[id] = info;
-    users[id].elements = elements;
-    for (let element of elements) {
-        let username = element.querySelector(".user-username");
-        if (username) {
-            username.textContent = info.username;
-        }
-        let avatar = element.querySelector(".user-avatar");
-        if (avatar) {
-            avatar.src = info.avatar === "DEFAULT" ? "/res/images/default-avatar.png" : info.avatar;
-        }
-        let status = element.querySelector(".user-status");
-        if (status) {
-            status.style["background-color"] = `var(--theme-${info.status === 0 ? "offline" : "online"}-color)`;
-        }
-    }
-    sortFriends();
-}
-
-function addUserElement(id, element) {
-    let elements = users[id]?.elements;
-    if (!elements) {
-        users[id] = {elements: [element]};
-    }
-    else {
-        elements.push(element);
-    }
-}
-
-function removeUserElement(id, element) {
-    let elements = users[id]?.elements;
-    if (!elements) {
-        return;
-    }
-    elements.splice(elements.indexOf(element), 1);
 }
 
 function addChannel(channel) {
@@ -1193,11 +1126,8 @@ function joinCall() {
         joinCallButton.style.display = "none";
         voiceControlsContainer.style.display = "flex";
         let userElement = voiceChannelUserTemplate.content.cloneNode(true);
-        let user = users[userID];
-        userElement.querySelector(".voice-channel-user-avatar").src = user.avatar === "DEFAULT" ? "/res/images/default-avatar.png" : user.avatar;
-        userElement.querySelector(".voice-channel-user-username").textContent = user.username;
-        userElement.querySelector(".voice-channel-user").dataset.id = base64.encodeURL(userID);
-        addUserElement(userID, userElement);
+        userElement.dataset.userId = base64.encodeURL(userID);
+        users.initElement(userElement);
         voiceChannelUsers.appendChild(userElement);
         api.joinCall(currentChannelID);
     }).catch((error) => {
@@ -1284,7 +1214,7 @@ function openContextMenu(event) {
     let messageContent = target.closest(".message-content");
     if (messageContent) {
         let messageIndexHolder = messageContent.closest(".message-index-holder");
-        if (base64.decodeURL(messageIndexHolder.dataset.id) === userID) {
+        if (base64.decodeURL(messageIndexHolder.dataset.dataId) === userID) {
             messageContextMenu.querySelector("#message-context-personal").style.display = "flex";
         }
         else {
@@ -1449,6 +1379,18 @@ function closeNotificationRequest() {
 function replyToMessage() {
     messageContextMenu.close();
     replyMessage = parseInt(messageContextMenu.dataset.index);
+}
+
+function addManageChannelUser(user, add) {
+    let manageElement = addChannelFriendTemplate.content.cloneNode(true);
+    let manageButton = manageElement.querySelector(".add-channel-friend-button");
+    manageButton.textContent = add ? "Add" : "Remove";
+    manageButton.addEventListener("click", (e) => {
+        e.target.textContent = e.target.textContent === "Add" ? "Remove" : "Add";
+    });
+    manageElement.firstElementChild.dataset.userId = base64.encodeURL(user.userID);
+    users.initElement(manageElement.firstElementChild);
+    userListManageUsersUsers.appendChild(manageElement);
 }
 
 messageInput.addEventListener("keydown", (event) => {
