@@ -764,14 +764,7 @@ function addChannelFromMenu() {
     addChannelMenu.close();
 }
 
-function openFriendsList() {
-    if (!currentChannelID) {
-        if (portraitMedia.matches) {
-            sidePanel.style.display = "none";
-            mainArea.style.display = "flex";
-        }
-        return;
-    }
+function forceOpenFriendsList() {
     history.pushState({}, "", "/app/");
     document.title = "Zormid - Friends";
     if (typing) {
@@ -791,6 +784,13 @@ function openFriendsList() {
         sidePanel.style.display = "none";
         mainArea.style.display = "flex";
     }
+}
+
+function openFriendsList() {
+    if (!currentChannelID && !portraitMedia.matches) {
+        return;
+    }
+    forceOpenFriendsList();
 }
 
 function processMessageContents(message) {
@@ -1567,6 +1567,9 @@ portraitMedia.addEventListener("change", (event) => {
     }
     else {
         changeToLandscape();
+        if (!currentChannelID) {
+            forceOpenFriendsList();
+        }
     }
 });
 if (portraitMedia.matches) {
