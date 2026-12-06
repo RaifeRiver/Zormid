@@ -27,6 +27,7 @@ let voiceChannelUserTemplate = document.getElementById("voice-channel-user-templ
 let muteCallButton = document.getElementById("voice-controls-mute");
 let deafenCallButton = document.getElementById("voice-controls-deafen");
 let videoCallButton = document.getElementById("voice-controls-video");
+let shareScreenButton = document.getElementById("voice-controls-share-screen");
 
 let sendButton = document.getElementById("send-button");
 
@@ -149,6 +150,7 @@ let callDeafened = false;
 let replyMessage;
 let messages = {};
 let pendingAvatarUpload;
+let screenShareStream;
 
 let messageScrollObserver;
 
@@ -1282,7 +1284,7 @@ function toggleCallDeafen() {
         audio.muted = callDeafened;
     }
     if (callDeafened) {
-        deafenCallButton.innerHTML = "<span class=\"fa-stack\" style=\"width: 1.25em;\"><i class=\"fa-solid fa-lg fa-stack-1x fa-headphones fa-headphones\"></i><i class=\"fa-solid fa-lg fa-stack-1x fa-headphones fa-slash\" style=\"text-shadow: -1px 1px var(--theme-background-color);\"></i></span>";
+        deafenCallButton.innerHTML = "<span class=\"fa-stack\" style=\"width: 1.25em;\"><i class=\"fa-solid fa-lg fa-stack-1x fa-headphones\"></i><i class=\"fa-solid fa-lg fa-stack-1x fa-headphones fa-slash\" style=\"text-shadow: -1px 1px var(--theme-background-color);\"></i></span>";
     }
     else {
         deafenCallButton.innerHTML = "<i class=\"fa-solid fa-lg fa-headphones\"></i>";
@@ -1336,7 +1338,7 @@ function createCallVideo(stream, user) {
     videoElement.playsInline = true;
     videoElement.srcObject = stream;
     videoElement.className = "call-video";
-    let userElement = voiceChannelUsers.querySelector(`[data-id="${base64.encodeURL(user)}"]`);
+    let userElement = voiceChannelUsers.querySelector(`[data-user-id="${base64.encodeURL(user)}"]`);
     let avatarElement = userElement.querySelector(".voice-channel-user-avatar");
     avatarElement.style.display = "none";
     userElement.appendChild(videoElement);
@@ -1397,6 +1399,48 @@ function addManageChannelUser(user, add) {
     manageElement.firstElementChild.dataset.userId = base64.encodeURL(user.userID);
     users.initElement(manageElement.firstElementChild);
     userListManageUsersUsers.appendChild(manageElement);
+}
+
+async function toggleScreenSharing() {
+    if (screenShareStream) {
+        shareScreenButton.innerHTML = "<span class=\"fa-stack\" style=\"width: 1.25em;\"><i class=\"fa-solid fa-lg fa-stack-1x fa-display\"></i><i class=\"fa-solid fa-lg fa-stack-1x fa-headphones fa-slash\" style=\"text-shadow: -1px 1px var(--theme-background-color);\"></i></span>";
+        for (let [user, connection] of Object.entries(callConnections)) {
+            for (let track of screenShareStream.users[user]) {
+                connection.removeTrack(track);
+            }
+            let offer = await connection.createOffer();
+            await connection.setLocalDescription(offer);
+            api.sendCallOffer(user, offer, false);
+        }
+        for (let track of screenShareStream.getTracks()) {
+            track.stop();
+        }
+        screenShareStream.dispatchEvent(new MediaStreamTrackEvent("removetrack", {track: screenShareStream.getVideoTracks()[0]}));
+        screenShareStream = undefined;
+    }
+    else {
+        navigator.mediaDevices.getDisplayMedia({
+            video: true,
+            audio: true
+        }).then(async (stream) => {
+            screenShareStream = stream;
+            screenShareStream.users = [];
+            for (let [user, connection] of Object.entries(callConnections)) {
+                screenShareStream.users[user] = [];
+                for (let track of screenShareStream.getTracks()) {
+                    screenShareStream.users[user].push(connection.addTrack(track, screenShareStream));
+                }
+                let offer = await connection.createOffer();
+                await connection.setLocalDescription(offer);
+                api.sendCallOffer(user, offer, false);
+            }
+            shareScreenButton.innerHTML = "<i class=\"fa-solid fa-lg fa-display\"></i>";
+            createCallVideo(screenShareStream, userID);
+        }).catch((error) => {
+            console.error(error);
+            alert(`Failed to start stream, ensure the page has the screen capture permission: ${error}`);
+        });
+    }
 }
 
 messageInput.addEventListener("keydown", (event) => {
@@ -1489,6 +1533,7 @@ leaveCallButton.addEventListener("click", leaveCall);
 muteCallButton.addEventListener("click", toggleCallMute);
 deafenCallButton.addEventListener("click", toggleCallDeafen);
 videoCallButton.addEventListener("click", toggleVideoCall);
+shareScreenButton.addEventListener("click", toggleScreenSharing);
 
 messageContextReply.addEventListener("click", replyToMessage);
 messageContextEdit.addEventListener("click", startEditingMessage);
