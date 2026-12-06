@@ -389,6 +389,7 @@ api.setTimeoutHandler(() => {
 
 api.setUploadFailedHandler((id, message) => {
     messageInput.value = messageInput.value.replace(new RegExp(`!\\[.*?]\\(${window.location.origin}/u/${id}\\)`, "g"), "");
+    console.error(message);
     window.requestAnimationFrame(() => alert(`Upload failed: ${message}`));
 });
 
@@ -835,7 +836,7 @@ function insertMessage(index, fromID, content, timestamp, replyIndex) {
         if (replyIndex) {
             let replyElement = document.importNode(messageReplyTemplate.content, true);
             replyElement.querySelector(".message-reply-preview").textContent = messages[replyIndex]?.content;
-            replyElement.firstElementChild.dataset.userId = messages[replyIndex]?.userID;
+            replyElement.firstElementChild.dataset.userId = base64.encodeURL(messages[replyIndex]?.userID);
             users.initElement(replyElement.firstElementChild);
             if (previousIndex !== undefined) {
                 messageContainer.insertBefore(replyElement, messageContainer.children[previousIndex + 1]);
@@ -1126,11 +1127,12 @@ function joinCall() {
         joinCallButton.style.display = "none";
         voiceControlsContainer.style.display = "flex";
         let userElement = voiceChannelUserTemplate.content.cloneNode(true);
-        userElement.dataset.userId = base64.encodeURL(userID);
+        userElement.firstElementChild.dataset.userId = base64.encodeURL(userID);
         users.initElement(userElement);
         voiceChannelUsers.appendChild(userElement);
         api.joinCall(currentChannelID);
     }).catch((error) => {
+        console.error(error);
         alert(`Failed to join call, ensure the page has the microphone permission: ${error}`);
     });
 }
@@ -1214,7 +1216,7 @@ function openContextMenu(event) {
     let messageContent = target.closest(".message-content");
     if (messageContent) {
         let messageIndexHolder = messageContent.closest(".message-index-holder");
-        if (base64.decodeURL(messageIndexHolder.dataset.dataId) === userID) {
+        if (base64.decodeURL(messageIndexHolder.dataset.userId) === userID) {
             messageContextMenu.querySelector("#message-context-personal").style.display = "flex";
         }
         else {
@@ -1319,6 +1321,7 @@ async function toggleVideoCall() {
             videoCallButton.innerHTML = "<i class=\"fa-solid fa-lg fa-video\"></i>";
             createCallVideo(stream, userID);
         }).catch((error) => {
+            console.error(error);
             alert(`Failed to start video, ensure the page has the camera permission: ${error}`);
         });
     }

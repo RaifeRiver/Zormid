@@ -45,6 +45,7 @@ body {
     padding: 1vh 1vw;
     overflow-y: auto;
     min-height: 0;
+    overflow-x: hidden;
 }
 
 .message-username {
@@ -52,6 +53,9 @@ body {
     font-family: var(--theme-font-family), sans-serif;
     margin: 0;
     font-weight: bold;
+    max-width: 90%;
+    overflow: hidden;
+    mask-image: linear-gradient(to right, black calc(90cqw - 3vw), transparent 90cqw);
 }
 
 .message-content {
@@ -290,6 +294,8 @@ p {
     color: var(--theme-text-color);
     font-family: var(--theme-font-family), sans-serif;
     align-self: center;
+    width: 92%;
+    mask-image: linear-gradient(to right, black calc(100% - 3vw), transparent 100%);
 }
 
 #add-channel-friends {
@@ -309,6 +315,11 @@ p {
     border: var(--theme-border-color) 2px solid;
     box-sizing: border-box;
     overflow-x: hidden;
+}
+
+.add-channel-friend-name {
+    width: 92%;
+    mask-image: linear-gradient(to right, black calc(100% - 3vw), transparent 100%);
 }
 
 .add-channel-friend-button {
@@ -400,6 +411,9 @@ p {
     font-family: var(--theme-font-family), sans-serif;
     font-size: 20px;
     margin-left: 1vw;
+    max-width: 22vw;
+    overflow: hidden;
+    mask-image: linear-gradient(to right, black calc(100% - 3vw), transparent 100%);
 }
 
 #channel-settings-container {
@@ -426,6 +440,7 @@ p {
     display: flex;
     flex-direction: column;
     min-width: 20vw;
+    max-width: 20vw;
     height: 100vh;
     box-sizing: border-box;
     border-left: var(--theme-border-color) 2px solid;
@@ -434,6 +449,8 @@ p {
     padding-right: 1vw;
     padding-top: 1vh;
     gap: 1vh;
+    overflow-x: hidden;
+    container-type: inline-size;
 }
 
 .user-list-user {
@@ -446,6 +463,8 @@ p {
     color: var(--theme-text-color);
     font-family: var(--theme-font-family), sans-serif;
     align-self: center;
+    max-width: 80%;
+    mask-image: linear-gradient(to right, black calc(80cqw - 3vw), transparent 80cqw);
 }
 
 #emoji-list, #insert-input {
@@ -907,6 +926,8 @@ a {
     display: flex;
     flex-direction: row;
     gap: 4px;
+    container-type: inline-size;
+    width: 90%;
 }
 
 .message-timestamp {
@@ -1148,6 +1169,7 @@ summary.channel {
     position: relative;
     box-sizing: border-box;
     min-width: 0;
+    overflow-x: hidden;
 }
 
 .voice-channel-user-avatar {
@@ -1165,6 +1187,8 @@ summary.channel {
     position: absolute;
     bottom: 5px;
     left: 5px;
+    max-width: 40%;
+    mask-image: linear-gradient(to right, black calc(100% - 3vw), transparent 100%);
 }
 
 .call-video {
@@ -1222,6 +1246,12 @@ button {
     font-size: 14px;
     width: 80%;
     mask-image: linear-gradient(to right, black calc(100% - 3vw), transparent 100%);
+    container-type: inline-size;
+}
+
+.message-reply-username {
+    max-width: 40%;
+    mask-image: linear-gradient(to right, black calc(40cqw - 3vw), transparent 40cqw);
 }
 
 .message-reply-preview {
