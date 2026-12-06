@@ -305,7 +305,7 @@ api.setChannelInfoHandler((info) => {
         voiceChannelUsers.replaceChildren();
         for (let activeUser of info.activeUsers) {
             let userElement = voiceChannelUserTemplate.content.cloneNode(true);
-            userElement.dataset.userId = base64.encodeURL(activeUser);
+            userElement.firstElementChild.dataset.userId = base64.encodeURL(activeUser);
             users.initElement(userElement);
             voiceChannelUsers.appendChild(userElement);
         }
@@ -1154,7 +1154,7 @@ function leaveCall() {
     }
     callConnections = {};
     pendingICECandidates = {};
-    voiceChannelUsers.querySelector(`[data-id="${base64.encodeURL(userID)}"]`).remove();
+    voiceChannelUsers.querySelector(`[data-user-id="${base64.encodeURL(userID)}"]`).remove();
     for (let audio of document.getElementsByClassName("call-audio")) {
         audio.remove();
     }
