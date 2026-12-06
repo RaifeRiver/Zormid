@@ -44,7 +44,8 @@ self.addEventListener("push", (event) => {
             let {text: message, bytes: messageSize} = readString(view, 4);
             let {text: avatar, bytes: avatarSize} = readString(view, 8 + messageSize);
             let channelID = readID(view, 12 + messageSize + avatarSize, 20);
-            let username = readString(view, 32 + messageSize + avatarSize).text;
+            let {text: username, bytes: usernameSize} = readString(view, 32 + messageSize + avatarSize);
+            let replyIndex = view.getUint32(36 + messageSize + avatarSize + usernameSize, true);
             await self.registration.showNotification(`Zormid - ${username}`, {
                 body: message,
                 badge: "/res/images/favicon.png",
@@ -60,7 +61,8 @@ self.addEventListener("push", (event) => {
                     }
                 ],
                 data: {
-                    channelID: base64.encodeURL(channelID)
+                    channelID: base64.encodeURL(channelID),
+                    replyIndex: replyIndex
                 }
             });
         }
@@ -82,9 +84,15 @@ self.addEventListener("notificationclick", (event) => {
                 }
             }
             return clients.openWindow(`${windowURL}c/${event.notification.data.channelID}`);
-        })().then((client) => client.postMessage({
-            type: "change-channel",
-            channelID: event.notification.data.channelID
-        })));
+        })().then((client) => {
+            client.postMessage({
+                type: "change-channel",
+                channelID: event.notification.data.channelID
+            });
+            client.postMessage({
+                type: "reply-to",
+                replyIndex: event.notification.data.replyIndex
+            });
+        }));
     }
 });

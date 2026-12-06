@@ -408,6 +408,7 @@ namespace zormid::client {
 				bodyWriter << user.getAvatar();
 				bodyWriter << channelID;
 				bodyWriter << mUser->getUsername();
+				bodyWriter << index;
 				net::http::PayloadData body = bodyWriter.buildPayload();
 				for (const auto& [endpoint, p256dhKey, authKey, origin]: subscriptions) {
 					net::http::HTTPRequestHeader requestHeader = {};

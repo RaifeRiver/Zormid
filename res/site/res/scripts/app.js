@@ -154,6 +154,7 @@ let replyMessage;
 let messages = {};
 let pendingAvatarUpload;
 let screenShareStream;
+let pendingReplyIndex;
 
 let messageScrollObserver;
 
@@ -384,6 +385,10 @@ api.setChannelMessagesHandler((messageInfo) => {
     if (waitingForChannelMessages) {
         messageContainer.scrollTop = messageContainer.scrollHeight;
         waitingForChannelMessages = false;
+    }
+    if (pendingReplyIndex && messages[pendingReplyIndex]) {
+        replyToMessageByIndex(pendingReplyIndex);
+        pendingReplyIndex = undefined;
     }
 });
 api.setConnectionLostHandler(() => {
@@ -721,6 +726,7 @@ function changeChannel(channelID) {
     channelTypingUsers.length = 0;
     messages = {};
     currentChannelID = channelID;
+    pendingReplyIndex = undefined;
     if (type === api.CHANNEL_TYPE_TEXT) {
         messageContainer.replaceChildren();
     }
@@ -1393,6 +1399,14 @@ async function registerServiceWorker() {
                 changeChannel(channelID);
             }
         }
+        else if (event.data.type === "reply-to") {
+            if (messages[event.data.replyIndex]) {
+                replyToMessageByIndex(event.data.replyIndex);
+            }
+            else {
+                pendingReplyIndex = event.data.replyIndex;
+            }
+        }
     });
 }
 
@@ -1412,13 +1426,17 @@ function closeNotificationRequest() {
     notificationRequest.close();
 }
 
-function replyToMessage() {
-    messageContextMenu.close();
-    replyMessage = parseInt(messageContextMenu.dataset.index);
+function replyToMessageByIndex(index) {
+    replyMessage = index;
     messageCurrentReplyPreview.textContent = messages[replyMessage].content;
     messageCurrentReply.dataset.userId = base64.encodeURL(messages[replyMessage].userID);
     users.initElement(messageCurrentReply);
     messageCurrentReply.style.display = "flex";
+}
+
+function replyToMessage() {
+    messageContextMenu.close();
+    replyToMessageByIndex(parseInt(messageContextMenu.dataset.index));
 }
 
 function addManageChannelUser(user, add) {
