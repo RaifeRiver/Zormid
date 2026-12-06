@@ -1451,7 +1451,12 @@ uploadFileInput.addEventListener("change", async (event) => {
         return uploadMessageFiles(event.target.files);
     }
     else if (uploadType === "avatar") {
-        return uploadAvatarFile(event.target.files[0]);
+        if (event.target.files[0].type.startsWith("image/")) {
+            return uploadAvatarFile(event.target.files[0]);
+        }
+        else {
+            alert("Profile avatar must be an image or gif");
+        }
     }
 });
 
