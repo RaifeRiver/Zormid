@@ -68,8 +68,6 @@ let addChannelParent = document.getElementById("add-channel-parent");
 let openFriendsListButton = document.getElementById("open-friends-list");
 
 let userInfoContainer = document.getElementById("user-info");
-let userAvatar = document.getElementById("user-avatar");
-let userNameDisplay = document.getElementById("user-name");
 let userSettingsButton = document.getElementById("user-settings-button");
 
 let channelSettingsContainer = document.getElementById("channel-settings-container");
@@ -98,7 +96,6 @@ let userSettingsMenu = document.getElementById("user-settings-menu");
 let userSettingsProfileTab = document.getElementById("user-settings-profile-tab");
 let userSettingsProfile = document.getElementById("user-settings-profile");
 let userSettingsProfileChangeAvatar = document.getElementById("user-settings-profile-change-avatar");
-let userSettingsProfileAvatar = document.getElementById("user-settings-profile-avatar");
 let userSettingsProfileUsername = document.getElementById("user-settings-profile-username");
 let userSettingsProfileLogout = document.getElementById("user-settings-profile-logout");
 let userSettingsSessionsTab = document.getElementById("user-settings-sessions-tab");
@@ -151,6 +148,7 @@ let channels = {};
 let callDeafened = false;
 let replyMessage;
 let messages = {};
+let pendingAvatarUpload;
 
 let messageScrollObserver;
 
@@ -551,6 +549,14 @@ api.setMessageEditHandler((channelID, index, content) => {
         return;
     }
     insertMessage(index, null, content, null);
+});
+
+api.setFileUploadSuccessHandler((fileID) => {
+    if (fileID === pendingAvatarUpload) {
+        let url = `${window.location.origin}/u/${pendingAvatarUpload}`;
+        api.setAvatar(url);
+        pendingAvatarUpload = undefined;
+    }
 });
 
 connectionAttempts++;
@@ -961,8 +967,6 @@ function closeUserSettingsMenu() {
 function changeUsernameFromSettings() {
     if (userSettingsProfileUsername.value.length > 0) {
         api.changeUsername(userSettingsProfileUsername.value);
-        userNameDisplay.textContent = userSettingsProfileUsername.value;
-        userSettingsProfileUsername.value = "";
     }
 }
 
@@ -1042,11 +1046,7 @@ function openChangeAvatarDialog() {
 }
 
 async function uploadAvatarFile(file) {
-    let id = await api.uploadFile(file);
-    let url = `${window.location.origin}/u/${id}`;
-    api.setAvatar(url);
-    userAvatar.src = url;
-    userSettingsProfileAvatar.src = url;
+    pendingAvatarUpload = await api.uploadFile(file);
 }
 
 function addChannel(channel) {

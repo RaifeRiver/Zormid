@@ -46,6 +46,7 @@
 | `0x10` | channel_id: `channel_id`<br>user_id: `user_id`                                                                                                         | User left a call                                                               |
 | `0x11` | channel_id: `channel_id`<br>user_id: `user_id`                                                                                                         | User joined a call                                                             |
 | `0x12` | channel_id: `channel_id`<br>index: `uint32`<br>content: `string`                                                                                       | Message edited, content length 0 means message deleted                         |
+| `0x13` | file_id: `file_id`                                                                                                                                     | File uploaded successfully                                                     |
 
 # Client To Server
 

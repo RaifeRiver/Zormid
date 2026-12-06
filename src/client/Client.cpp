@@ -704,7 +704,7 @@ namespace zormid::client {
 		}
 	}
 
-	void Client::processFileUploadPacket(net::http::PayloadReader& payload) {
+	void Client::processFileUploadPacket(net::http::PayloadReader& payload) const {
 		char id[20];
 		payload.read(id, 20);
 		std::string name;
@@ -727,6 +727,10 @@ namespace zormid::client {
 		payload.read(contents, size);
 		fileStream.write(contents, size);
 		free(contents);
+		net::http::PayloadWriter response;
+		response << 0x13u;
+		response.write(id, 20);
+		mSocket->write(response.buildPayload());
 	}
 
 	void Client::processChangeChannelUsersPacket(net::http::PayloadReader& payload) const {

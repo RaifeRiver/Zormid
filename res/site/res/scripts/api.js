@@ -122,6 +122,11 @@ export function setMessageEditHandler(handler) {
     messageEditHandler = handler;
 }
 
+export let fileUploadSuccessHandler;
+export function setFileUploadSuccessHandler(handler) {
+    fileUploadSuccessHandler = handler;
+}
+
 function readString(packet, pos) {
     let size = packet.getUint32(pos, true);
     let bytes = new Uint8Array(packet.buffer, pos + 4, size);
@@ -408,6 +413,12 @@ async function processPacket(packet) {
                 let index = view.getUint32(24, true);
                 let content = readString(view, 28).text;
                 messageEditHandler(channelID, index, content);
+            }
+            break;
+        case 0x13:
+            if (fileUploadSuccessHandler) {
+                let fileID = readID(view, 4, 20);
+                fileUploadSuccessHandler(base64.encodeURL(fileID));
             }
             break;
         default:
