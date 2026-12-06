@@ -539,7 +539,7 @@ api.setCallLeftHandler((channelID, leftID) => {
     }
     callConnections[leftID]?.close();
     delete callConnections[leftID];
-    voiceChannelUsers.querySelector(`[data-id=${base64.encodeURL(leftID)}]`)?.remove();
+    voiceChannelUsers.querySelector(`[data-user-id="${base64.encodeURL(leftID)}"]`)?.remove();
 });
 
 api.setCallChannelJoinedHandler((channelID, joinedID) => {
