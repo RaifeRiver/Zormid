@@ -112,6 +112,10 @@ body {
     padding: 0;
 }
 
+#send-button:hover {
+    background-color: var(--theme-secondary-background-color);
+}
+
 .popup-menu[open] {
     display: flex;
     flex-direction: column;
