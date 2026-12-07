@@ -12,12 +12,13 @@ It is designed for chatting to friends in real time over the internet.
  - Either self-hosting or use our server
  - Channels with multiple users
  - File uploads with configurable limits
- - Voice calls with multiple users
+ - Voice/video calls with multiple users
  - Group channels into nestable categories
+ - Open API documentation to allow making custom clients
 
 ## Limitations
  - Requires Linux server
- - Only supports web clients
+ - Only officially supports web clients
  - No builtin encryption (the official server uses a reverse proxy to get HTTPS encryption)
  - No permissions, all users can do everything
 
@@ -25,6 +26,9 @@ It is designed for chatting to friends in real time over the internet.
 
 ## Hosting
 It requires a Linux server as it relies on POSIX features. The default port is `8080` however this can be changed in `data/zormid.conf`.
+
+### VAPID keys
+Notifications require a VAPID key pair to function. These can be generated with https://knock.app/tools/vapid-key-generator and set in `data/zormid.conf`. This is not required for any other features.
 
 ### Pre-built
 Download the latest [release](https://github.com/RaifeRiver/zormid/releases) from GitHub and extract. Run `./zormid` in the `bin` directory.
@@ -42,4 +46,4 @@ cmake --build . --config Release -j $(nproc)
 The executable will be located at `cmake-build-release/zormid`. Run it from the `cmake-build-release` directory.
 
 ## Why did I make this?
-I wanted to learn how online chat apps work and make something I could actually use (if I can convince anyone else to use it). Also, it is incredibly lightweight with the custom web server written in C++ using just 4MB of RAM thanks to using raw posix sockets instead of large bloated libraries.
+I wanted to learn how online chat apps work and make something I could actually use (if I can convince anyone else to use it). Also, it is incredibly lightweight with the custom web server written in C++ using just ~6MB of RAM thanks to using raw posix sockets instead of large bloated libraries.
