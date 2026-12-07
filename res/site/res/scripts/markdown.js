@@ -11,7 +11,7 @@ document.addEventListener("click", (event) => {
         let video = videoStartButton.parentElement.querySelector("video");
         video.play().then(() => {
             videoStartButton.parentElement.querySelector(".markdown-video-controls").style.display = "flex";
-            videoStartButton.remove();
+            videoStartButton.style.display = "none";
         }).catch((error) => {
             console.error(`Failed to play video: ${error}`);
         });
@@ -92,7 +92,17 @@ function fetchFile(file) {
         }
         else if (mimeType.startsWith("video/")) {
             let videoElement = videoTemplate.content.cloneNode(true);
-            videoElement.querySelector("video").src = URL.createObjectURL(await response.blob());
+            let video = videoElement.querySelector("video");
+            let parent = loadingFile.parentElement;
+            let src = URL.createObjectURL(await response.blob());
+            video.addEventListener("ended", () => {
+                let video = parent.querySelector(`.markdown-video-container video[src="${src}"]`);
+                video.currentTime = 0;
+                let videoContainer = video.parentElement;
+                videoContainer.querySelector(".markdown-video-controls").style.display = "none";
+                videoContainer.querySelector(".markdown-video-start").style.display = "block";
+            })
+            video.src = src;
             loadingFile.replaceWith(videoElement);
         }
         else if (mimeType.startsWith("audio/")) {
@@ -110,7 +120,11 @@ function fetchFile(file) {
                     parent.querySelector(".file-size").textContent = `${formatTime(time)}/${formatTime(audio.duration)}`;
                 }
             });
-            audio.src = URL.createObjectURL(await response.blob());
+            let src = URL.createObjectURL(await response.blob());
+            audio.addEventListener("ended", () => {
+                parent.querySelector(`.markdown-audio-container audio[src="${src}"]`).parentElement.querySelector(".markdown-audio-play").innerHTML = "<i class=\"fa-solid fa-lg fa-play\"></i>";
+            })
+            audio.src = src;
             audioElement.querySelector(".file-name").textContent = atob(response.headers.get("Zormid-File-Name")) || file.substring(file.lastIndexOf("/") + 1);
             audioElement.querySelector(".file-size").textContent = "0:00/0:00";
             loadingFile.replaceWith(audioElement);

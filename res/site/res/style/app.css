@@ -764,6 +764,7 @@ a {
     margin-top: 0.5vh;
     margin-bottom: 0.5vh;
     border-radius: var(--shape-radius);
+    container-type: inline-size;
 }
 
 .file-info {
@@ -1295,6 +1296,13 @@ button {
     background: var(--theme-border-color);
     border: none;
     margin-left: auto;
+}
+
+.file-info {
+    text-wrap-mode: nowrap;
+    overflow: hidden;
+    max-width: 75%;
+    mask-image: linear-gradient(to right, black calc(75cqw - 3vw), transparent 75cqw);
 }
 
 @media (orientation: portrait) {
