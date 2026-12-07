@@ -319,11 +319,13 @@ p {
     border: var(--theme-border-color) 2px solid;
     box-sizing: border-box;
     overflow-x: hidden;
+    flex-shrink: 0;
 }
 
 .add-channel-friend-name {
     width: 92%;
     mask-image: linear-gradient(to right, black calc(100% - 3vw), transparent 100%);
+    text-wrap-mode: nowrap;
 }
 
 .add-channel-friend-button {
@@ -662,6 +664,7 @@ select {
     height: 20vh;
     overflow-y: auto;
     width: inherit;
+    flex-shrink: 0;
 }
 
 blockquote {
