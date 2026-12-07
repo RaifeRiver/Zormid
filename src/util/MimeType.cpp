@@ -1,9 +1,34 @@
 #include "MimeType.h"
 
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+
 #include "StringHelper.h"
 
 namespace zormid::util {
-	std::string getMimeType(std::string name) {
+	constexpr char WEBM_CLUSTER[] = "\x1F\x43\xB6\x75";
+	constexpr char WEBM_VIDEO[] = "\x83\x81\x01";
+	constexpr char WEBM_AUDIO[] = "\x83\x81\x02";
+
+	bool isWebmAudio(const std::string& name) {
+		char buffer[8192];
+		std::ifstream file(name, std::ifstream::binary);
+		if (!file.is_open()) {
+			return false;
+		}
+		char* end = buffer + file.read(buffer, sizeof(buffer)).gcount();
+		end = std::search(buffer, end, WEBM_CLUSTER, WEBM_CLUSTER + 4);
+		if (std::search(buffer, end, WEBM_VIDEO, WEBM_VIDEO + 3) != end) {
+			return false;
+		}
+		if (std::search(buffer, end, WEBM_AUDIO, WEBM_AUDIO + 3) != end) {
+			return true;
+		}
+		return false;
+	}
+
+	std::string getMimeType(std::string name, const std::string& path) {
 		name = string::toLower(name);
 		if (name.ends_with(".css")) {
 			return "text/css";
@@ -31,9 +56,6 @@ namespace zormid::util {
 		}
 		if (name.ends_with(".mov")) {
 			return "video/quicktime";
-		}
-		if (name.ends_with(".webm")) {
-			return "video/webm";
 		}
 		if (name.ends_with(".mkv")) {
 			return "video/x-matroska";
@@ -64,6 +86,9 @@ namespace zormid::util {
 		}
 		if (name.ends_with(".woff2")) {
 			return "font/woff2";
+		}
+		if (name.ends_with(".webm")) {
+			return isWebmAudio(path) ? "audio/webm" : "video/webm";
 		}
 		return "text/plain";
 	}

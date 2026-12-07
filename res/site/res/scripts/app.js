@@ -20,6 +20,7 @@ let typingIndicator = document.getElementById("typing-indicator");
 let messageCurrentReply = document.getElementById("message-current-reply");
 let messageCurrentReplyPreview = document.getElementById("message-current-reply-preview");
 let messageCurrentReplyCancel = document.getElementById("message-current-reply-cancel");
+let recordVoiceMessageButton = document.getElementById("record-voice-message");
 
 let voiceChannelContainer = document.getElementById("voice-channel-container");
 let joinCallButton = document.getElementById("voice-controls-join");
@@ -155,6 +156,7 @@ let messages = {};
 let pendingAvatarUpload;
 let screenShareStream;
 let pendingReplyIndex;
+let recordingMessage;
 
 let messageScrollObserver;
 
@@ -1498,6 +1500,37 @@ function cancelMessageReply() {
     replyMessage = undefined;
 }
 
+function toggleRecordingVoiceMessage() {
+    if (recordingMessage) {
+        recordingMessage.stop();
+        recordingMessage = undefined;
+        recordVoiceMessageButton.innerHTML = "<i class=\"fa-solid fa-lg fa-microphone\"></i>";
+    }
+    else {
+        navigator.mediaDevices.getUserMedia({
+            audio: true
+        }).then(async (stream) => {
+            let recorder = new MediaRecorder(stream, {
+                mimeType: MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/mp4"
+            });
+            recorder.addEventListener("dataavailable", (event) => {
+                let extension = recorder.mimeType === "audio/webm" ? "webm" : "m4a";
+                let timeString = new Date().toISOString().substring(0, 19).replace("T", "_");
+                let file = new File([event.data], `voice-recording-${timeString}.${extension}`, {
+                    type: recorder.mimeType
+                });
+                uploadMessageFiles([file]);
+            })
+            recorder.start();
+            recordVoiceMessageButton.innerHTML = "<i class=\"fa-solid fa-lg fa-stop\"></i>";
+            recordingMessage = recorder;
+        }).catch((error) => {
+            console.error(error);
+            alert(`Failed to start recording, ensure the page has microphone permission: ${error}`);
+        });
+    }
+}
+
 messageInput.addEventListener("keydown", (event) => {
     if (event.shiftKey) {
         return;
@@ -1529,6 +1562,8 @@ messageInput.addEventListener("paste", async (event) => {
 });
 
 messageCurrentReplyCancel.addEventListener("click", cancelMessageReply);
+
+recordVoiceMessageButton.addEventListener("click", toggleRecordingVoiceMessage);
 
 sendButton.addEventListener("click", sendMessage);
 

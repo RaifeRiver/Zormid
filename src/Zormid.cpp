@@ -129,7 +129,7 @@ namespace zormid {
 				response.statusCode = 200;
 				response.statusMessage = "OK";
 				response.headers["Zormid-File-Name"] = util::base64::encode(fileName.c_str(), fileName.length());
-				response.headers["Content-Type"] = util::getMimeType(fileName);
+				response.headers["Content-Type"] = util::getMimeType(fileName, file);
 				response.body = std::string(buffer, size);
 				response.write(*client);
 				free(buffer);
@@ -167,7 +167,7 @@ namespace zormid {
 			response.statusCode = 200;
 			response.statusMessage = "OK";
 			response.body = data.value();
-			response.headers["Content-Type"] = util::getMimeType(request.path);
+			response.headers["Content-Type"] = util::getMimeType(request.path, "../res/site/" + request.path);
 			response.write(*client);
 			client->close();
 		});

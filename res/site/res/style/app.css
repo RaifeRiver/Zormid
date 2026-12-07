@@ -474,7 +474,7 @@ p {
     text-wrap-mode: nowrap;
 }
 
-#emoji-list, #insert-input {
+#emoji-list, #insert-input, #record-voice-message {
     background-color: var(--theme-secondary-background-color);
     color: var(--theme-text-color);
     margin-right: 0.5vw;
@@ -483,11 +483,11 @@ p {
     position: relative;
 }
 
-#emoji-list:hover {
+#emoji-list:hover, #record-voice-message:hover {
     background-color: var(--theme-background-color);
 }
 
-#emoji-list summary, #insert-input summary {
+#emoji-list summary, #insert-input summary, #record-voice-message {
     list-style: none;
     cursor: pointer;
     box-sizing: content-box;

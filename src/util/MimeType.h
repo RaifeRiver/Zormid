@@ -3,5 +3,7 @@
 #include <string>
 
 namespace zormid::util {
-	std::string getMimeType(std::string name);
+	bool isWebmAudio(const std::string& name);
+
+	std::string getMimeType(std::string name, const std::string& path);
 }
