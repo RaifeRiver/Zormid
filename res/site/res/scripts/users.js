@@ -27,7 +27,12 @@ function processElement(element, user, field) {
         let data = USER_FIELDS[field];
         for (let child of element.querySelectorAll(`[data-user-id="${encodedID}"] .user-${data.id}`)) {
             if (data.type === "text") {
-                child.textContent = value;
+                if (child.tagName === "INPUT") {
+                    child.value = value;
+                }
+                else {
+                    child.textContent = value;
+                }
             }
             else if (data.type === "src") {
                 child.src = value;
