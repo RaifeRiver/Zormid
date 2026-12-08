@@ -58,7 +58,7 @@ namespace zormid {
 	}
 
 	static void write404Message(const std::unique_ptr<net::Socket>& client) {
-		const std::optional<std::string> data = util::file::readFile("../res/site/not_found.html");
+		const std::optional<std::string> data = util::file::readFile("../res/site/not-found.html");
 		net::http::HTTPResponseHeader response;
 		response.statusCode = 404;
 		response.statusMessage = "Not Found";

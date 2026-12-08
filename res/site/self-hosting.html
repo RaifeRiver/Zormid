@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <title>Zormid - Self Hosting</title>
+
+        <meta charset="UTF-8">
+
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+        <meta name="color-scheme" content="only dark">
+
+        <link rel="icon" href="/res/images/favicon.png">
+
+        <link rel="stylesheet" href="/res/style/home.css">
+    </head>
+    <body>
+        <div id="navbar">
+            <a href="/">Home</a>
+            <a href="/self-hosting.html">Self-Hosting</a>
+
+            <a href="/app" class="navbar-right">Launch</a>
+        </div>
+
+        <h1>Self-Hosting Zormid</h1>
+
+        <p>Zormid currently requires a Linux server.</p>
+
+        <h2>Downloading And Building</h2>
+
+        <h3>Pre-Built Binaries</h3>
+
+        <p>Download and extract the latest build from <a href="https://github.com/RaifeRiver/Zormid/releases/latest" id="release-download" target="_blank">here</a>.</p>
+
+        <h3>Building From Source</h3>
+
+        <p>Download and extract the source code from <a href="https://github.com/RaifeRiver/Zormid/releases/latest" id="source-download" target="_blank">here</a>.<br>Or download from Git to make updating simpler using:</p>
+
+        <code>git clone -b production https://github.com/RaifeRiver/Zormid.git</code>
+
+        <p>Then build it using the following:</p>
+
+        <code class="code-block">mkdir cmake-build-release
+            cd cmake-build-release
+            cmake .. -DCMAKE_BUILD_TYPE=Release
+            cmake --build . --config Release -j $(nproc)
+        </code>
+
+        <h2>Setup</h2>
+
+        <p>The server settings can be configured in <code>data/zormid.conf</code>.<br>The default port is <code>8080</code>.</p>
+
+        <h3>HTTPS</h3>
+
+        <p>The server currently requires a reverse proxy such as <a href="https://caddyserver.com/docs/quick-starts/reverse-proxy">Caddy</a> for many features.<br>Without this messages will be unencrypted and calls will not function.</p>
+
+        <h3>VAPID Keys</h3>
+
+        <p>Web push notifications require a VAPID key pair.<br>This can be generated using <a href="https://knock.app/tools/vapid-key-generator">VAPID key generator</a>.</p>
+
+        <script>
+            fetch("https://api.github.com/repos/RaifeRiver/Zormid/releases").then((result) => result.json()).then((data) => {
+                let release = data[0];
+                let build = release.assets.find((file) => /^ZormidV.*\.zip$/i.test(file.name));
+                if (build) {
+                    let downloadLink = document.getElementById("release-download");
+                    downloadLink.href = build.browser_download_url;
+                    downloadLink.download = true;
+                    downloadLink.target = "_self";
+                }
+                let sourceLink = document.getElementById("source-download");
+                sourceLink.href = `https://github.com/RaifeRiver/Zormid/archive/refs/tags/${release.tag_name}.zip`;
+                sourceLink.download = true;
+                sourceLink.target = "_self";
+            });
+        </script>
+    </body>
+</html>

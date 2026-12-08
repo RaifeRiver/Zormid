@@ -30,7 +30,10 @@ namespace zormid::util {
 
 	std::string getMimeType(std::string name, const std::string& path) {
 		name = string::toLower(name);
-		if (name.ends_with(".css")) {
+		if (name.ends_with(".html")) {
+			return "text/html";
+		}
+		else if (name.ends_with(".css")) {
 			return "text/css";
 		}
 		if (name.ends_with(".js")) {
