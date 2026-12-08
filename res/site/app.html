@@ -66,7 +66,7 @@
     <body>
         <div id="app-container" style="display: none;">
             <div id="side-panel">
-                <button id="open-friends-list" class="channel">Friends</button>
+                <button id="open-friends-list" class="channel fake-channel">Friends</button>
 
                 <div class="channel-list-break"></div>
 
@@ -75,7 +75,7 @@
                 </div>
 
                 <template id="add-channel-template">
-                    <button id="add-channel" class="channel">Add Channel</button>
+                    <button id="add-channel" class="channel fake-channel">Add Channel</button>
                 </template>
 
                 <template id="channel-template">
@@ -444,12 +444,16 @@
 
             <div id="message-context-personal">
                 <button id="message-context-edit">Edit</button>
-                <button id="message-context-delete">Delete</button>
+                <button id="message-context-delete" class="context-danger-button">Delete</button>
             </div>
         </dialog>
 
         <dialog id="file-preview" class="file-preview-menu">
 
+        </dialog>
+
+        <dialog id="channel-context-menu" class="context-menu">
+            <button id="channel-context-leave" class="context-danger-button">Leave channel</button>
         </dialog>
 
         <script type="module" src="/res/scripts/app.js"></script>

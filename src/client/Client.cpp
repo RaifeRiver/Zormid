@@ -274,6 +274,9 @@ namespace zormid::client {
 			case 0x16:
 				processMessageEditPacket(payload);
 				break;
+			case 0x17:
+				processLeaveChannelPacket(payload);
+				break;
 			default:
 				std::cout << "Unknown packet ID: " << id << std::endl;
 				break;
@@ -888,6 +891,59 @@ namespace zormid::client {
 				user.pushPayload(response.buildAllocatedPayload());
 			}
 			user::manager::unloadUser(userID);
+		}
+	}
+
+	void Client::processLeaveChannelPacket(net::http::PayloadReader& payload) const {
+		const chat::ChannelID channelID = payload.readChannelID();
+		std::function<void(chat::Channel*, user::User&)> removeUser = [&removeUser](chat::Channel* c, user::User& user) {
+			c->removeUser(user.getID());
+			if (user.getActiveClients() != 0) {
+				net::http::PayloadWriter response;
+				response << 0xBu;
+				response << c->getID();
+				user.pushPayload(response.buildAllocatedPayload());
+			}
+			std::vector<user::UserChannel>& channels = user.getChannels();
+			for (uint32_t i = 0; i < channels.size(); i++) {
+				if (channels[i].id == c->getID()) {
+					channels.erase(channels.begin() + i--);
+				}
+			}
+			if (c->getType() == chat::ChannelType::CATEGORY) {
+				for (const chat::ChannelID& subchannelID: dynamic_cast<chat::CategoryChannel*>(c)->getSubchannels()) {
+					std::unique_ptr<chat::Channel> subchannel = chat::loadChannel(subchannelID);
+					removeUser(subchannel.get(), user);
+				}
+			}
+		};
+		const std::unique_ptr<chat::Channel> channel = chat::loadChannel(channelID);
+		removeUser(channel.get(), *mUser);
+		if (channel->getUsers().empty()) {
+			std::function<void(chat::Channel*)> deleteChannel = [&deleteChannel](chat::Channel* c) {
+				if (c->getType() == chat::ChannelType::CATEGORY) {
+					for (const chat::ChannelID& subchannelID: dynamic_cast<chat::CategoryChannel*>(c)->getSubchannels()) {
+						std::unique_ptr<chat::Channel> subchannel = chat::loadChannel(subchannelID);
+						deleteChannel(subchannel.get());
+					}
+				}
+				c->deleteChannel();
+			};
+			deleteChannel(channel.get());
+		}
+		else {
+			for (const user::manager::UserID& userID : channel->getUsers()) {
+				user::User& user = user::manager::loadUser(userID);
+				if (user.getActiveClients() == 0) {
+					user::manager::unloadUser(userID);
+					continue;
+				}
+				net::http::PayloadWriter response;
+				response << 0x5u;
+				sendExtendedChannel(response, channel.get());
+				user.pushPayload(response.buildAllocatedPayload());
+				user::manager::unloadUser(userID);
+			}
 		}
 	}
 }

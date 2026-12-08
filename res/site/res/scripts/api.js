@@ -738,3 +738,13 @@ export function editMessage(channelID, index, content) {
     }
     websocket.send(buffer);
 }
+
+export function leaveChannel(channelID) {
+    let buffer = new ArrayBuffer(24);
+    let view = new DataView(buffer);
+    view.setUint32(0, 0x17, true);
+    for (let i = 0; i < 20; i++) {
+        view.setUint8(i + 4, channelID.charCodeAt(i));
+    }
+    websocket.send(buffer);
+}

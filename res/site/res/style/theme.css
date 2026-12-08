@@ -8,6 +8,7 @@
     --theme-error-color: #FF0000;
     --theme-offline-color: #E00000;
     --theme-online-color: #00E000;
+    --theme-danger-color: #FF3030;
 }
 
 :root[data-theme="dark"] {
@@ -20,6 +21,7 @@
     --theme-error-color: #E00000;
     --theme-offline-color: #B00000;
     --theme-online-color: #00B000;
+    --theme-danger-color: #FF6060;
 }
 
 :root[data-theme="blackout"] {
@@ -32,6 +34,7 @@
     --theme-error-color: #E00000;
     --theme-offline-color: #B00000;
     --theme-online-color: #00B000;
+    --theme-danger-color: #FF5050;
 }
 
 :root[data-shape="default"] {

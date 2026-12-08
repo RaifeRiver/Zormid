@@ -127,6 +127,9 @@ let notificationRequestClose = document.getElementById("notification-request-clo
 
 let filePreview = document.getElementById("file-preview");
 
+let channelContextMenu = document.getElementById("channel-context-menu");
+let channelContextLeave = document.getElementById("channel-context-leave");
+
 let portraitMedia = window.matchMedia("(orientation: portrait)");
 let browserDarkTheme = window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -944,9 +947,14 @@ function documentClickHandler(event) {
         fileDownloadLink.download = atob(event.target.parentElement.dataset.name);
         fileDownloadLink.click();
     }
+
     if (messageContextMenu.open && !messageContextMenu.contains(event.target.parentElement)) {
         messageContextMenu.close();
     }
+    if (channelContextMenu.open && !channelContextMenu.contains(event.target.parentElement)) {
+        channelContextMenu.close();
+    }
+
     if (editingMessage && !event.target.matches(".editing-message")) {
         let message = messageContainer.querySelector(".editing-message");
         if (message) {
@@ -1243,6 +1251,10 @@ function openContextMenu(event) {
         messageContextMenu.close();
         target = document.elementFromPoint(event.clientX, event.clientY);
     }
+    if (channelContextMenu.open && !channelContextMenu.contains(target.parentElement)) {
+        channelContextMenu.close();
+        target = document.elementFromPoint(event.clientX, event.clientY);
+    }
 
     let messageContent = target.closest(".message-content");
     if (messageContent) {
@@ -1257,6 +1269,13 @@ function openContextMenu(event) {
         messageContextMenu.style.top = `${event.clientY}px`;
         messageContextMenu.dataset.index = messageIndexHolder.dataset.index;
         messageContextMenu.showModal();
+    }
+
+    if (target.matches(".channel") && !target.className.includes("fake-channel")) {
+        channelContextMenu.style.left = `${event.clientX}px`;
+        channelContextMenu.style.top = `${event.clientY}px`;
+        channelContextMenu.dataset.id = target.dataset.id;
+        channelContextMenu.showModal();
     }
 }
 
@@ -1531,6 +1550,11 @@ function toggleRecordingVoiceMessage() {
     }
 }
 
+function leaveChannel() {
+    channelContextMenu.close();
+    api.leaveChannel(base64.decodeURL(channelContextMenu.dataset.id));
+}
+
 messageInput.addEventListener("keydown", (event) => {
     if (event.shiftKey) {
         return;
@@ -1634,6 +1658,8 @@ messageContextDelete.addEventListener("click", deleteMessage);
 notificationAccept.addEventListener("click", acceptNotifications);
 notificationDeny.addEventListener("click", denyNotifications);
 notificationRequestClose.addEventListener("click", closeNotificationRequest);
+
+channelContextLeave.addEventListener("click", leaveChannel);
 
 window.addEventListener("drop", (event) => event.preventDefault());
 window.addEventListener("dragover", (event) => event.preventDefault());

@@ -1309,6 +1309,10 @@ button {
     mask-image: linear-gradient(to right, black calc(75cqw - 3vw), transparent 75cqw);
 }
 
+.context-danger-button {
+    color: var(--theme-danger-color) !important;
+}
+
 @media (orientation: portrait) {
     #main-area {
         display: none;
