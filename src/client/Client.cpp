@@ -339,6 +339,11 @@ namespace zormid::client {
 
 	void Client::processAcceptFriendRequestPacket(net::http::PayloadReader& payload) const {
 		const user::manager::UserID userID = payload.readUserID();
+		for (const user::manager::UserID& friendID : mUser->getFriends()) {
+			if (userID == friendID) {
+				return;
+			}
+		}
 		mUser->getFriends().push_back(userID);
 		user::User& user = user::manager::loadUser(userID);
 		user.getFriends().push_back(mUser->getID());
