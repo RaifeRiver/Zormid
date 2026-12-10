@@ -97,7 +97,6 @@ namespace zormid::site {
 		}
 		else if (request.type == "POST") {
 			const std::string body = request.body;
-			std::cout << util::string::replaceAll(body, "\n", "\\n") << std::endl;
 			std::optional<std::string> username = {};
 			std::optional<std::string> password = {};
 			bool remember = false;
