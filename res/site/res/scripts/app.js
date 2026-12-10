@@ -130,8 +130,13 @@ let filePreview = document.getElementById("file-preview");
 let channelContextMenu = document.getElementById("channel-context-menu");
 let channelContextLeave = document.getElementById("channel-context-leave");
 
+let friendContextMenu = document.getElementById("friend-context-menu");
+let friendContextRemove = document.getElementById("friend-context-remove");
+
 let portraitMedia = window.matchMedia("(orientation: portrait)");
 let browserDarkTheme = window.matchMedia("(prefers-color-scheme: dark)");
+
+let contextMenus = [messageContextMenu, channelContextMenu, friendContextMenu];
 
 let userID;
 let currentChannelID;
@@ -948,11 +953,10 @@ function documentClickHandler(event) {
         fileDownloadLink.click();
     }
 
-    if (messageContextMenu.open && !messageContextMenu.contains(event.target.parentElement)) {
-        messageContextMenu.close();
-    }
-    if (channelContextMenu.open && !channelContextMenu.contains(event.target.parentElement)) {
-        channelContextMenu.close();
+    for (let contextMenu of contextMenus) {
+        if (contextMenu.open && !contextMenu.contains(event.target.parentElement)) {
+            contextMenu.close();
+        }
     }
 
     if (editingMessage && !event.target.matches(".editing-message")) {
@@ -1247,13 +1251,11 @@ function openContextMenu(event) {
 
     let target = event.target;
 
-    if (messageContextMenu.open && !messageContextMenu.contains(target.parentElement)) {
-        messageContextMenu.close();
-        target = document.elementFromPoint(event.clientX, event.clientY);
-    }
-    if (channelContextMenu.open && !channelContextMenu.contains(target.parentElement)) {
-        channelContextMenu.close();
-        target = document.elementFromPoint(event.clientX, event.clientY);
+    for (let contextMenu of contextMenus) {
+        if (contextMenu.open && !contextMenu.contains(target.parentElement)) {
+            contextMenu.close();
+            target = document.elementFromPoint(event.clientX, event.clientY);
+        }
     }
 
     let messageContent = target.closest(".message-content");
@@ -1276,6 +1278,14 @@ function openContextMenu(event) {
         channelContextMenu.style.top = `${event.clientY}px`;
         channelContextMenu.dataset.id = target.dataset.id;
         channelContextMenu.showModal();
+    }
+
+    let friendContainer = target.closest(".friend");
+    if (friendContainer) {
+        friendContextMenu.style.left = `${event.clientX}px`;
+        friendContextMenu.style.top = `${event.clientY}px`;
+        friendContextMenu.dataset.userId = friendContainer.dataset.userId;
+        friendContextMenu.showModal();
     }
 }
 
@@ -1555,6 +1565,11 @@ function leaveChannel() {
     api.leaveChannel(base64.decodeURL(channelContextMenu.dataset.id));
 }
 
+function removeFriend() {
+    friendContextMenu.close();
+    api.removeFriend(base64.decodeURL(friendContextMenu.dataset.userId));
+}
+
 messageInput.addEventListener("keydown", (event) => {
     if (event.shiftKey) {
         return;
@@ -1660,6 +1675,8 @@ notificationDeny.addEventListener("click", denyNotifications);
 notificationRequestClose.addEventListener("click", closeNotificationRequest);
 
 channelContextLeave.addEventListener("click", leaveChannel);
+
+friendContextRemove.addEventListener("click", removeFriend);
 
 window.addEventListener("drop", (event) => event.preventDefault());
 window.addEventListener("dragover", (event) => event.preventDefault());

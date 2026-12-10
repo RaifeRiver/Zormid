@@ -76,3 +76,4 @@
 | `0x15` | channel_id: `channel_id`<br>message: `uint32`                                                 | Marks all messages up to message as read                                   |
 | `0x16` | channel_id: `channel_id`<br>index: `uint32`<br>content: `string`                              | Edits a sent message from this user, content lengtht 0 deletes the message |
 | `0x17` | channel_id: `channel_id`                                                                      | Leaves a channel                                                           |
+| `0x18` | user_id: `user_id`                                                                            | Removes a friend                                                           |

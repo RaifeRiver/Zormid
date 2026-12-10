@@ -277,6 +277,9 @@ namespace zormid::client {
 			case 0x17:
 				processLeaveChannelPacket(payload);
 				break;
+			case 0x18:
+				processRemoveFriendPacket(payload);
+				break;
 			default:
 				std::cout << "Unknown packet ID: " << id << std::endl;
 				break;
@@ -950,5 +953,56 @@ namespace zormid::client {
 				user::manager::unloadUser(userID);
 			}
 		}
+	}
+
+	void Client::processRemoveFriendPacket(net::http::PayloadReader& payload) const {
+		const user::manager::UserID friendID = payload.readUserID();
+		bool found = false;
+		std::vector<user::manager::UserID>& friends = mUser->getFriends();
+		for (size_t i = 0; i < friends.size(); i++) {
+			if (friendID == friends[i]) {
+				friends.erase(friends.begin() + static_cast<long>(i));
+				found = true;
+				break;
+			}
+		}
+		if (!found) {
+			return;
+		}
+		user::User& user = user::manager::loadUser(friendID);
+		std::vector<user::manager::UserID>& friendFriends = user.getFriends();
+		for (size_t i = 0; i < friendFriends.size(); i++) {
+			if (mUser->getID() == friendFriends[i]) {
+				friendFriends.erase(friendFriends.begin() + static_cast<long>(i));
+				break;
+			}
+		}
+		if (user.getActiveClients() != 0) {
+			net::http::PayloadWriter response;
+			response << 0x1u;
+			response << static_cast<uint32_t>(friends.size());
+			for (const user::manager::UserID& id : friendFriends) {
+				response << id;
+				user::User& user2 = user::manager::loadUser(id);
+				response << user2.getUsername();
+				response << user2.getAvatar();
+				response << (user2.getActiveClients() > 0 ? 1u : 0u);
+				user::manager::unloadUser(id);
+			}
+			user.pushPayload(response.buildAllocatedPayload());
+		}
+		user::manager::unloadUser(friendID);
+		net::http::PayloadWriter response;
+		response << 0x1u;
+		response << static_cast<uint32_t>(friends.size());
+		for (const user::manager::UserID& id : friends) {
+			response << id;
+			user::User& user2 = user::manager::loadUser(id);
+			response << user2.getUsername();
+			response << user2.getAvatar();
+			response << (user2.getActiveClients() > 0 ? 1u : 0u);
+			user::manager::unloadUser(id);
+		}
+		mUser->pushPayload(response.buildAllocatedPayload());
 	}
 }

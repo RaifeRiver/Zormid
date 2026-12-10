@@ -92,5 +92,7 @@ namespace zormid::client {
 		void processCreateChannelPacket(net::http::PayloadReader& payload) const;
 
 		void processLeaveChannelPacket(net::http::PayloadReader& payload) const;
+
+		void processRemoveFriendPacket(net::http::PayloadReader& payload) const;
 	};
 }

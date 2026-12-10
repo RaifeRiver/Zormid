@@ -748,3 +748,13 @@ export function leaveChannel(channelID) {
     }
     websocket.send(buffer);
 }
+
+export function removeFriend(userID) {
+    let buffer = new ArrayBuffer(4 + USER_ID_SIZE);
+    let view = new DataView(buffer);
+    view.setUint32(0, 0x18, true);
+    for (let i = 0; i < USER_ID_SIZE; i++) {
+        view.setUint8(i + 4, userID.charCodeAt(i));
+    }
+    websocket.send(buffer);
+}
