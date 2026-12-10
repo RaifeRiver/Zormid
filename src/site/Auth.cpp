@@ -97,13 +97,11 @@ namespace zormid::site {
 		}
 		else if (request.type == "POST") {
 			const std::string body = request.body;
+			std::cout << util::string::replaceAll(body, "\n", "\\n") << std::endl;
 			std::optional<std::string> username = {};
 			std::optional<std::string> password = {};
 			bool remember = false;
-			for (std::string s : util::string::split(body, "\n")) {
-				if (s.ends_with('\r')) {
-					s = s.substr(0, s.size() - 1);
-				}
+			for (const std::string& s : util::string::split(body, "&")) {
 				std::vector<std::string> pair = util::string::split(s, "=", 1);
 				if (pair.size() < 2) {
 					response.statusCode = 400;
@@ -113,7 +111,7 @@ namespace zormid::site {
 					return;
 				}
 				const std::string& name = pair[0];
-				const std::string& value = pair[1];
+				const std::string& value = util::string::decodeURL(pair[1]);
 				if (name == "username") {
 					username = value;
 				}
