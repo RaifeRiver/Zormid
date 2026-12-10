@@ -33,4 +33,4 @@ target_link_libraries(zormid PRIVATE OpenSSL::Crypto)
 target_link_libraries(zormid PRIVATE OpenSSL::SSL)
 
 target_compile_options(zormid PRIVATE -fno-asynchronous-unwind-tables -fno-pie)
-target_link_options(zormid PRIVATE -static-libstdc++ -static-libgcc -no-pie -Wl,--strip-all -Wl,--gc-sections -Wl,--as-needed)
+target_link_options(zormid PRIVATE -static-libstdc++ -static-libgcc -no-pie $<$<NOT:$<CONFIG:Debug>>:-Wl,--strip-all> -Wl,--gc-sections -Wl,--as-needed)
