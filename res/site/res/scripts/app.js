@@ -133,6 +133,13 @@ let channelContextLeave = document.getElementById("channel-context-leave");
 let friendContextMenu = document.getElementById("friend-context-menu");
 let friendContextRemove = document.getElementById("friend-context-remove");
 
+let dangerConfirmationMenu = document.getElementById("danger-confirmation-menu");
+let dangerConfirmationTitle = document.getElementById("danger-confirmation-title");
+let dangerConfirmationDescription = document.getElementById("danger-confirmation-description");
+let dangerConfirmationCancel = document.getElementById("danger-confirmation-cancel");
+let dangerConfirmationConfirm = document.getElementById("danger-confirmation-confirm");
+let dangerConfirmationClose = document.getElementById("danger-confirmation-close");
+
 let portraitMedia = window.matchMedia("(orientation: portrait)");
 let browserDarkTheme = window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -1309,7 +1316,7 @@ function documentKeydownHandler(event) {
 function deleteMessage() {
     messageContextMenu.close();
     let index = parseInt(messageContextMenu.dataset.index);
-    api.editMessage(currentChannelID, index, "");
+    openConfirmDialog("Are you sure you want to delete the message?", "This action cannot be undone.", () => api.editMessage(currentChannelID, index, ""));
 }
 
 function createCallAudio(event) {
@@ -1567,7 +1574,22 @@ function leaveChannel() {
 
 function removeFriend() {
     friendContextMenu.close();
-    api.removeFriend(base64.decodeURL(friendContextMenu.dataset.userId));
+    let friendID = base64.decodeURL(friendContextMenu.dataset.userId);
+    openConfirmDialog(`Are you sure you want to remove ${users.getUserData(friendID)?.username}?`, "This action cannot be undone.", () => api.removeFriend(friendID));
+}
+
+function openConfirmDialog(title, description, callback) {
+    dangerConfirmationTitle.textContent = title;
+    dangerConfirmationDescription.textContent = description;
+    dangerConfirmationConfirm.onclick = () => {
+        dangerConfirmationMenu.close();
+        callback();
+    };
+    dangerConfirmationMenu.showModal();
+}
+
+function closeConfirmDialog() {
+    dangerConfirmationMenu.close();
 }
 
 messageInput.addEventListener("keydown", (event) => {
@@ -1677,6 +1699,9 @@ notificationRequestClose.addEventListener("click", closeNotificationRequest);
 channelContextLeave.addEventListener("click", leaveChannel);
 
 friendContextRemove.addEventListener("click", removeFriend);
+
+dangerConfirmationCancel.addEventListener("click", closeConfirmDialog);
+dangerConfirmationClose.addEventListener("click", closeConfirmDialog);
 
 window.addEventListener("drop", (event) => event.preventDefault());
 window.addEventListener("dragover", (event) => event.preventDefault());
