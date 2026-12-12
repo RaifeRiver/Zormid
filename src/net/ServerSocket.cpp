@@ -1,7 +1,6 @@
 #include "ServerSocket.h"
 
 #include <fcntl.h>
-#include <iostream>
 #include <netinet/in.h>
 #include <stdexcept>
 #include <unistd.h>
@@ -9,21 +8,25 @@
 
 namespace zormid::net {
 	ServerSocket::ServerSocket(const uint16_t port, const bool https) : mHTTPS(https) {
-		mFD = socket(AF_INET, SOCK_STREAM, 0);
+		mFD = socket(AF_INET6, SOCK_STREAM, 0);
 		if (mFD == -1) {
 			throw std::runtime_error("Failed to create socket");
 		}
 		if (fcntl(mFD, F_SETFL, fcntl(mFD, F_GETFL) | O_NONBLOCK) == -1) {
 			throw std::runtime_error("Failed to set socket flags");
 		}
-		constexpr int opt = 1;
-		if (setsockopt(mFD, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) == -1) {
+		constexpr int optTrue = 1;
+		if (setsockopt(mFD, SOL_SOCKET, SO_REUSEADDR, &optTrue, sizeof(optTrue)) == -1) {
 			throw std::runtime_error("Failed to set socket options");
 		}
-		sockaddr_in addr = {};
-		addr.sin_family = AF_INET;
-		addr.sin_addr.s_addr = htonl(INADDR_ANY);
-		addr.sin_port = htons(port);
+		constexpr int optFalse = 0;
+		if (setsockopt(mFD, IPPROTO_IPV6, IPV6_V6ONLY, &optFalse, sizeof(optFalse)) == -1) {
+			throw std::runtime_error("Failed to set socket options");
+		}
+		sockaddr_in6 addr = {};
+		addr.sin6_family = AF_INET6;
+		addr.sin6_addr = in6addr_any;
+		addr.sin6_port = htons(port);
 		if (bind(mFD, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) == -1) {
 			throw std::runtime_error("Failed to bind socket");
 		}
