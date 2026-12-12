@@ -1,15 +1,16 @@
 #pragma once
 
-#include <cstdint>
 #include <string>
 #include <vector>
+
+#include "util/SSL.h"
 
 namespace zormid::net {
 	class Socket {
 	public:
-		explicit Socket(int fd);
+		explicit Socket(int fd, bool https = false);
 
-		explicit Socket(const std::string& address, uint16_t port);
+		Socket(const std::string& address, uint16_t port);
 
 		void write(const void* data, size_t size);
 
@@ -43,5 +44,7 @@ namespace zormid::net {
 		size_t mBufferPos = 0;
 		size_t mBufferEnd = 0;
 		bool mOpen = true;
+		bool mHTTPS = false;
+		SSL* mSSL = nullptr;
 	};
 }

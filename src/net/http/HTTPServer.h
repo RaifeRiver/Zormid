@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cstdint>
 #include <functional>
 #include <optional>
 
@@ -12,7 +11,7 @@ namespace zormid::net::http {
 
 	class HTTPServer {
 	public:
-		explicit HTTPServer(uint16_t port);
+		explicit HTTPServer(uint16_t port, bool https = false);
 
 		void setClientHandler(const ClientHandler& handler);
 

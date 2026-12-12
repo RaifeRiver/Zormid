@@ -1,15 +1,30 @@
 #include "Socket.h"
 
 #include <cstring>
+#include <fcntl.h>
 #include <iostream>
 #include <netdb.h>
 #include <unistd.h>
 #include <sys/socket.h>
 
+#include "openssl/err.h"
+#include "openssl/ssl.h"
+
 #include "util/StringHelper.h"
 
 namespace zormid::net {
-	Socket::Socket(const int fd) : mFD(fd) {}
+	Socket::Socket(const int fd, const bool https) : mFD(fd), mHTTPS(https) {
+		if (https) {
+			mSSL = SSL_new(util::ssl::getServerSSLContext());
+			SSL_set_fd(mSSL, fd);
+			if (const int result = SSL_accept(mSSL); result <= 0) {
+				close();
+				return;
+			}
+			SSL_clear_mode(mSSL, SSL_MODE_AUTO_RETRY);
+			fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
+		}
+	}
 
 	Socket::Socket(const std::string& address, const uint16_t port) {
 		addrinfo hints = {};
@@ -33,33 +48,42 @@ namespace zormid::net {
 	}
 
 	void Socket::write(const void* data, const size_t size) {
+		if (!mOpen) {
+			return;
+		}
 		size_t sent = 0;
 		while (sent < size) {
-			if (const ssize_t s = send(mFD, static_cast<const char*>(data) + sent, size - sent, MSG_NOSIGNAL); s > 0) {
-				sent += s;
-			}
-			else if (s == -1) {
-				if (errno == EPIPE || errno == ECONNRESET || errno == EBADF) {
-					close();
-					return;
+			ssize_t s;
+			if (!mHTTPS) {
+				s = send(mFD, static_cast<const char*>(data) + sent, size - sent, MSG_NOSIGNAL);
+				if (s == -1) {
+					if (errno == EPIPE || errno == ECONNRESET || errno == EBADF) {
+						close();
+						return;
+					}
 				}
+			}
+			else {
+				size_t writeSize = size - sent;
+				if (writeSize > 16384) {
+					writeSize = 16384;
+				}
+				s = SSL_write(mSSL, static_cast<const char*>(data) + sent, static_cast<int>(writeSize));
+				if (s < 0) {
+					if (const int error = SSL_get_error(mSSL, static_cast<int>(s)); error == SSL_ERROR_SYSCALL || error == SSL_ERROR_SSL || error == SSL_ERROR_ZERO_RETURN) {
+						close();
+						return;
+					}
+				}
+			}
+			if (s > 0) {
+				sent += s;
 			}
 		}
 	}
 
 	void Socket::writeString(const std::string& str) {
-		size_t sent = 0;
-		while (sent < str.length()) {
-			if (const ssize_t result = send(mFD, str.c_str() + sent, str.length() - sent, MSG_NOSIGNAL); result == -1) {
-				if (errno == EPIPE || errno == ECONNRESET || errno == EBADF) {
-					close();
-					return;
-				}
-			}
-			else {
-				sent += result;
-			}
-		}
+		write(str.c_str(), str.length());
 	}
 
 	size_t Socket::read(void* buffer, const size_t size) {
@@ -68,11 +92,15 @@ namespace zormid::net {
 			bufferCopySize = size > bufferSize ? bufferSize : size;
 			memcpy(buffer, mBuffer + mBufferPos, bufferCopySize);
 			mBufferPos += bufferCopySize;
-			if (bufferCopySize == size) {
-				return bufferCopySize;
-			}
+			return bufferCopySize;
 		}
-		const ssize_t read = recv(mFD, static_cast<char*>(buffer) + bufferCopySize, size - bufferCopySize, 0);
+		ssize_t read;
+		if (!mHTTPS) {
+			read = recv(mFD, static_cast<char*>(buffer) + bufferCopySize, size - bufferCopySize, 0);
+		}
+		else {
+			read = SSL_read(mSSL, static_cast<char*>(buffer) + bufferCopySize, static_cast<int>(size - bufferCopySize));
+		}
 		if (read == -1) {
 			if (errno == EPIPE || errno == ECONNRESET || errno == EBADF) {
 				close();
@@ -105,19 +133,32 @@ namespace zormid::net {
 			}
 			result.append(mBuffer + mBufferPos, mBufferEnd - mBufferPos);
 			mBufferPos = 0;
-			if (const ssize_t read = recv(mFD, mBuffer, sizeof(mBuffer), 0); read > 0) {
-				mBufferEnd = read;
-			}
-			else if (read == -1) {
-				if (errno == EPIPE || errno == ECONNRESET || errno == EBADF) {
+			ssize_t read;
+			if (!mHTTPS) {
+				read = recv(mFD, mBuffer, sizeof(mBuffer), 0);
+				if (read == 0) {
 					close();
 					return result;
 				}
-				mBufferEnd = 0;
+				if (read == -1) {
+					if (errno == EPIPE || errno == ECONNRESET || errno == EBADF) {
+						close();
+						return result;
+					}
+					mBufferEnd = 0;
+				}
 			}
-			else if (read == 0) {
-				close();
-				return result;
+			else {
+				read = SSL_read(mSSL, mBuffer, sizeof(mBuffer));
+				if (read <= 0) {
+					if (const int error = SSL_get_error(mSSL, static_cast<int>(read)); error == SSL_ERROR_SYSCALL || error == SSL_ERROR_SSL || error == SSL_ERROR_ZERO_RETURN) {
+						close();
+						return result;
+					}
+				}
+			}
+			if (read > 0) {
+				mBufferEnd = read;
 			}
 		}
 	}
@@ -126,27 +167,54 @@ namespace zormid::net {
 		if (mBufferPos < mBufferEnd) {
 			return true;
 		}
-		mBufferPos = 0;
-		mBufferEnd = 0;
-		if (const ssize_t read = recv(mFD, mBuffer, sizeof(mBuffer), 0); read > 0) {
-			mBufferEnd = read;
+		if (!mOpen) {
+			return false;
+		}
+		if (mHTTPS && SSL_pending(mSSL) > 0) {
 			return true;
 		}
-		else if (read == -1) {
-			if (errno == EPIPE || errno == ECONNRESET || errno == EBADF) {
+		mBufferPos = 0;
+		mBufferEnd = 0;
+		ssize_t read;
+		if (!mHTTPS) {
+			read = recv(mFD, mBuffer, sizeof(mBuffer), 0);
+			if (read == -1) {
+				if (errno == EPIPE || errno == ECONNRESET || errno == EBADF) {
+					close();
+					return false;
+				}
+				mBufferEnd = 0;
+			}
+			else if (read == 0) {
 				close();
 				return false;
 			}
-			mBufferEnd = 0;
 		}
-		else if (read == 0) {
-			close();
-			return false;
+		else {
+			read = SSL_read(mSSL, mBuffer, sizeof(mBuffer));
+			if (read < 0) {
+				if (const int error = SSL_get_error(mSSL, static_cast<int>(read)); error == SSL_ERROR_SYSCALL || error == SSL_ERROR_SSL || error == SSL_ERROR_ZERO_RETURN) {
+					close();
+					return false;
+				}
+			}
+		}
+		if (read > 0) {
+			mBufferEnd = read;
+			return true;
 		}
 		return false;
 	}
 
 	void Socket::close() {
+		if (!mOpen) {
+			return;
+		}
+		if (mHTTPS) {
+			SSL_shutdown(mSSL);
+			SSL_free(mSSL);
+		}
+		shutdown(mFD, SHUT_WR);
 		::close(mFD);
 		mOpen = false;
 	}

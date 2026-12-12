@@ -40,6 +40,12 @@ namespace zormid {
 			else if (splitLine[0] == "vapid_private_key") {
 				mVapidPrivateKey = splitLine[1];
 			}
+			else if (splitLine[0] == "certificate_path") {
+				mCertificatePath = splitLine[1];
+			}
+			else if (splitLine[0] == "private_key_path") {
+				mPrivateKeyPath = splitLine[1];
+			}
 		}
 		save();
 	}
@@ -74,5 +80,15 @@ namespace zormid {
 		file << "# The private VAPID key" << std::endl;
 		file << "# Only required for push notifications" << std::endl;
 		file << "vapid_private_key=" << mVapidPrivateKey << std::endl;
+
+		file << std::endl;
+		file << "# The path to the certificate file" << std::endl;
+		file << "# Used for HTTPS encryption" << std::endl;
+		file << "certificate_path=" << mCertificatePath << std::endl;
+
+		file << std::endl;
+		file << "# The path to the private key file" << std::endl;
+		file << "# Used for HTTPS encryption" << std::endl;
+		file << "private_key_path=" << mPrivateKeyPath << std::endl;
 	}
 }

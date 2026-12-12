@@ -1,5 +1,6 @@
 #include "Zormid.h"
 
+#include <csignal>
 #include <filesystem>
 #include <iostream>
 #include <ranges>
@@ -78,9 +79,10 @@ namespace zormid {
 		user::manager::init();
 		const std::vector<char> privateKey = util::base64::decodeURL(mConfig.getVapidPrivateKey());
 		util::es256::init(privateKey.data());
-		util::ssl::init();
+		util::ssl::init(mConfig.getCertificatePath().c_str(), mConfig.getPrivateKeyPath().c_str());
+		std::signal(SIGPIPE, SIG_IGN);
 		std::cout << "Starting HTTP server..." << std::endl;
-		mServer = std::make_unique<net::http::HTTPServer>(mConfig.getPort());
+		mServer = std::make_unique<net::http::HTTPServer>(mConfig.getPort(), true);
 		mServer->setClientHandler([&](net::http::HTTPRequestHeader request, std::unique_ptr<net::Socket> client) {
 			net::http::HTTPResponseHeader response;
 			if (util::string::toLower(request.headers["connection"]) == "upgrade" && util::string::toLower(request.headers["upgrade"]) == "websocket") {

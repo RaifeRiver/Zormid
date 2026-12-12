@@ -1,13 +1,14 @@
 #include "ServerSocket.h"
 
 #include <fcntl.h>
+#include <iostream>
 #include <netinet/in.h>
 #include <stdexcept>
 #include <unistd.h>
 #include <sys/socket.h>
 
 namespace zormid::net {
-	ServerSocket::ServerSocket(const uint16_t port) {
+	ServerSocket::ServerSocket(const uint16_t port, const bool https) : mHTTPS(https) {
 		mFD = socket(AF_INET, SOCK_STREAM, 0);
 		if (mFD == -1) {
 			throw std::runtime_error("Failed to create socket");
@@ -38,10 +39,10 @@ namespace zormid::net {
 		if (fd == -1) {
 			return nullptr;
 		}
-		if (fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK) == -1) {
+		if (!mHTTPS && fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK) == -1) {
 			return nullptr;
 		}
-		return std::make_unique<Socket>(fd);
+		return std::make_unique<Socket>(fd, mHTTPS);
 	}
 
 	ServerSocket::~ServerSocket() {

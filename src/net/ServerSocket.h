@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cstdint>
 #include <memory>
 
 #include "Socket.h"
@@ -8,7 +7,7 @@
 namespace zormid::net {
 	class ServerSocket {
 	public:
-		explicit ServerSocket(uint16_t port);
+		explicit ServerSocket(uint16_t port, bool https = false);
 
 		[[nodiscard]] std::unique_ptr<Socket> accept() const;
 
@@ -16,5 +15,6 @@ namespace zormid::net {
 
 	private:
 		int mFD;
+		bool mHTTPS;
 	};
 }

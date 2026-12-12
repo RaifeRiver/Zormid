@@ -1,11 +1,14 @@
 #include "HTTPHeader.h"
 
 #include <iostream>
+#include <ranges>
 #include <thread>
-#include <openssl/err.h>
-#include <openssl/ssl.h>
+
+#include "openssl/err.h"
+#include "openssl/ssl.h"
 
 #include "util/SSL.h"
+#include "util/StringHelper.h"
 
 namespace zormid::net::http {
 	void HTTPRequestHeader::write(Socket& socket) {
@@ -16,7 +19,7 @@ namespace zormid::net::http {
 		const std::string str = toString();
 		std::thread([host, str] {
 			Socket socket(host, 443);
-			SSL* ssl = SSL_new(util::ssl::getSSLContext());
+			SSL* ssl = SSL_new(util::ssl::getClientSSLContext());
 			SSL_set_fd(ssl, socket.getFD());
 			SSL_set_tlsext_host_name(ssl, host.c_str());
 	#if OPENSSL_VERSION_MAJOR >= 4
@@ -40,6 +43,16 @@ namespace zormid::net::http {
 
 	std::string HTTPRequestHeader::toString() {
 		std::string header = type + " " + path + " " + protocol + "\r\n";
+		bool hasConnectionHeader = false;
+		for (const auto& key : headers | std::views::keys) {
+			if (util::string::toLower(key) == "connection") {
+				hasConnectionHeader = true;
+				break;
+			}
+		}
+		if (!hasConnectionHeader) {
+			headers["Connection"] = "close";
+		}
 		headers["Content-Length"] = std::to_string(body.size());
 		for (const auto& [key, value] : headers) {
 			header += key + ": " += value + "\r\n";

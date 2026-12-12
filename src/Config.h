@@ -28,12 +28,22 @@ namespace zormid {
 			return mVapidPrivateKey;
 		}
 
+		[[nodiscard]] std::string getCertificatePath() const {
+			return mCertificatePath;
+		}
+
+		[[nodiscard]] std::string getPrivateKeyPath() const {
+			return mPrivateKeyPath;
+		}
+
 		void save() const;
 
 	private:
-		uint16_t mPort = 8080;
+		uint16_t mPort = 8443;
 		int64_t mMaxUploadSize = -1;
 		std::string mVapidPublicKey = "NONE";
 		std::string mVapidPrivateKey = "NONE";
+		std::string mCertificatePath = "REQUIRED";
+		std::string mPrivateKeyPath = "REQUIRED";
 	};
 }

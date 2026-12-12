@@ -19,13 +19,12 @@ It is designed for chatting to friends in real time over the internet.
 ## Limitations
  - Requires Linux server
  - Only officially supports web clients
- - No builtin encryption (the official server uses a reverse proxy to get HTTPS encryption)
  - No permissions, all users can do everything
 
 **NOTE: Zormid is currently WIP and these limitations will likely be addressed soon.**
 
 ## Hosting
-It requires a Linux server as it relies on POSIX features. The default port is `8080` however this can be changed in `data/zormid.conf`.
+It requires a Linux server as it relies on POSIX features. The default port is `8443` however this can be changed in `data/zormid.conf`.
 
 ### VAPID keys
 Notifications require a VAPID key pair to function. These can be generated with https://knock.app/tools/vapid-key-generator and set in `data/zormid.conf`. This is not required for any other features.

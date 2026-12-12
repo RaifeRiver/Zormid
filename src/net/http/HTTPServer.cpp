@@ -1,11 +1,13 @@
 #include "HTTPServer.h"
 
 #include <charconv>
+#include <iostream>
+#include <ostream>
 
 #include "util/StringHelper.h"
 
 namespace zormid::net::http {
-	HTTPServer::HTTPServer(const uint16_t port) : mServerSocket(port) {}
+	HTTPServer::HTTPServer(const uint16_t port, const bool https) : mServerSocket(port, https) {}
 
 	void HTTPServer::setClientHandler(const ClientHandler& handler) {
 		mClientHandler = handler;
@@ -28,22 +30,24 @@ namespace zormid::net::http {
 					header.headers[util::string::toLower(key)] = value;
 				}
 				char buffer[256];
-				size_t totalRead = 0;
 				std::string& contentLengthString = header.headers["content-length"];
-				size_t contentLength;
+				int64_t contentLength;
 				if (auto [pointer, error] = std::from_chars(contentLengthString.data(), contentLengthString.data() + contentLengthString.size(), contentLength); error != std::errc() || pointer != contentLengthString.data() + contentLengthString.size()) {
 					contentLength = -1;
 				}
-				while ((client->available() && contentLength == -1) || totalRead < contentLength) {
-					const size_t read = client->read(buffer, sizeof(buffer));
-					if (read == 0) {
-						if (contentLength == -1) {
-							break;
+				if (contentLength > 0) {
+					size_t totalRead = 0;
+					while (totalRead < contentLength) {
+						const size_t read = client->read(buffer, sizeof(buffer));
+						if (read == 0) {
+							if (contentLength == -1) {
+								break;
+							}
+							continue;
 						}
-						continue;
+						totalRead += read;
+						header.body.append(buffer, read);
 					}
-					totalRead += read;
-					header.body.append(buffer, read);
 				}
 				if (const size_t queryPos = header.path.find_first_of('?'); queryPos != std::string::npos) {
 					header.query = header.path.substr(queryPos + 1);
