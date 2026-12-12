@@ -29,6 +29,9 @@ It requires a Linux server as it relies on POSIX features. The default port is `
 ### VAPID keys
 Notifications require a VAPID key pair to function. These can be generated with https://knock.app/tools/vapid-key-generator and set in `data/zormid.conf`. This is not required for any other features.
 
+### HTTPS Certificate
+Zormid requires an HTTPS certificate and private key specified in `data/zormid.conf`. This can be generated using `certbot certonly --manual -d <insert domain here> --preferred-challenges dns`
+
 ### Pre-built
 Download the latest [release](https://github.com/RaifeRiver/zormid/releases) from GitHub and extract. Run `./zormid` in the `bin` directory.
 

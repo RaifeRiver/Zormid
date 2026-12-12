@@ -35,7 +35,7 @@
 
         <p>Download and extract the source code from <a href="https://github.com/RaifeRiver/Zormid/releases/latest" id="source-download" target="_blank">here</a>.<br>Or download from Git to make updating simpler using:</p>
 
-        <code>git clone -b production https://github.com/RaifeRiver/Zormid.git</code>
+        <code class="code-block">git clone -b production https://github.com/RaifeRiver/Zormid.git</code>
 
         <p>Then build it using the following:</p>
 
@@ -48,6 +48,18 @@
         <h2>Setup</h2>
 
         <p>The server settings can be configured in <code>data/zormid.conf</code>.<br>The default port is <code>8443</code>.</p>
+
+        <h3>HTTPS Certificate</h3>
+
+        <p>Zormid requires an HTTPS certificate and private key for encryption.<br>If you have a domain, this can be generated using:</p>
+
+        <code class="code-block">certbot certonly --manual -d &lt;insert domain here&gt; --preferred-challenges dns</code>
+
+        <p>If you do not have a domain, you will only be able to use Zormid on localhost.<br>You can generate the required self-signed certificate using:</p>
+
+        <code class="code-block">openssl req -x509 -newkey rsa:2048 -keyout key.pem \
+            -out cert.pem -days 365 -nodes -subj "/CN=localhost"
+        </code>
 
         <h3>VAPID Keys</h3>
 
