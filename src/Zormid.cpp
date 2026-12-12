@@ -85,7 +85,13 @@ namespace zormid {
 		mServer = std::make_unique<net::http::HTTPServer>(mConfig.getPort(), true);
 		mServer->setClientHandler([&](net::http::HTTPRequestHeader request, std::unique_ptr<net::Socket> client) {
 			net::http::HTTPResponseHeader response;
-			if (!client->isHTTPS() && util::string::toLower(request.headers["upgrade-insecure-requests"]) == "1") {
+			if (auto upgradeInsecureRequestsIt = request.headers.find("upgrade-insecure-requests"); !client->isHTTPS() && upgradeInsecureRequestsIt != request.headers.end() && upgradeInsecureRequestsIt->second == "1") {
+				if (auto forwardedIt = request.headers.find("forwarded"); forwardedIt != request.headers.end() && util::string::toLower(forwardedIt->second).find("proto=https") != std::string::npos) {
+					goto skipHTTPSCheck;
+				}
+				if (auto xForwardedProtoIt = request.headers.find("x-forwarded-proto"); xForwardedProtoIt != request.headers.end() && util::string::toLower(xForwardedProtoIt->second).find("https") != std::string::npos) {
+					goto skipHTTPSCheck;
+				}
 				response.statusCode = 307;
 				response.statusMessage = "Temporary Redirect";
 				response.headers["Location"] = "https://" + request.headers["host"] + request.path;
@@ -93,6 +99,7 @@ namespace zormid {
 				client->close();
 				return;
 			}
+			skipHTTPSCheck:
 			if (util::string::toLower(request.headers["connection"]) == "upgrade" && util::string::toLower(request.headers["upgrade"]) == "websocket") {
 				mClients.push_back(std::make_unique<client::Client>(std::make_unique<net::http::WebSocket>(std::move(client), request)));
 				return;
