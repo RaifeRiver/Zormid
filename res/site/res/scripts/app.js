@@ -3,6 +3,7 @@ import * as base64 from "./base64.js";
 import * as cookies from "./cookies.js";
 import * as emojis from "./emojis.js";
 import * as markdown from "./markdown.js";
+import * as packets from "./packets.js";
 import * as users from "./users.js";
 
 let appContainer = document.getElementById("app-container");
@@ -233,7 +234,7 @@ api.setFriendListRequestHandler((f) => {
     for (let friend of friends) {
         users.updateUserData(friend);
         let friendElement = document.importNode(friendTemplate.content, true).firstElementChild;
-        friendElement.dataset.userId = base64.encodeURL(friend.userID);
+        friendElement.dataset.userId = base64.encodeURL(friend.id);
         users.initElement(friendElement)
         friendContainer.appendChild(friendElement);
     }
@@ -252,10 +253,8 @@ api.setChannelListRequestHandler((list) => {
     channelList.appendChild(addChannelElement);
     document.getElementById("add-channel").addEventListener("click", openAddChannelMenu);
     for (let channel of list) {
-        channels[channel.channelID] = channel;
-        if (!channel.parent) {
-            addChannel(channel);
-        }
+        channels[channel.id] = channel;
+        addChannel(channel);
     }
     sortChannels();
     if (!stateSet) {
@@ -279,45 +278,47 @@ api.setChannelListRequestHandler((list) => {
         }
     }
 });
-api.setMessageHandler((message) => {
-    if (message.channelID !== currentChannelID && message.userID !== userID) {
+api.setMessageHandler((channelID, index, message) => {
+    if (channelID !== currentChannelID && message.userID !== userID) {
         return;
     }
     messages[message.index] = message;
-    insertMessage(message.index, message.userID, emojis.toEmojis(message.content), message.timestamp, message.replyIndex);
+    insertMessage(index, message.userID, emojis.toEmojis(message.content), message.timestamp, message.replyIndex);
 });
 api.setChannelInfoHandler((info) => {
-    if (info.channelID !== currentChannelID) {
+    if (info.id !== currentChannelID) {
         return;
     }
-    channels[info.channelID] = info;
-    document.title = `Zormid - ${info.channelName}`;
-    channelName.textContent = info.channelName;
-    if (info.channelType === api.CHANNEL_TYPE_VOICE) {
+    channels[info.id] = info;
+    document.title = `Zormid - ${info.name}`;
+    channelName.textContent = info.name;
+    if (info.type === packets.ChannelType.VOICE) {
         channelName.innerHTML = `<i class="fa-solid fa-phone"></i> ${channelName.innerHTML}`;
     }
-    channelMessageCount = info.messageCount;
-    channelSettingsContainer.style.display = "flex";
-    messageContainer.replaceChildren();
-    if (channelMessageCount > 0) {
-        api.requestChannelMessages(currentChannelID, Math.max(channelMessageCount - 50, 0));
-        waitingForChannelMessages = true;
+    else if (info.type === packets.ChannelType.TEXT) {
+        channelMessageCount = info.messageInfo.count;
+        if (channelMessageCount > 0) {
+            api.requestChannelMessages(currentChannelID, Math.max(channelMessageCount - 50, 0));
+            waitingForChannelMessages = true;
+        }
+        messageContainer.replaceChildren();
     }
+    channelSettingsContainer.style.display = "flex";
     userListContainer.replaceChildren();
     let manageUsersElement = userListManageTemplate.content.cloneNode(true);
     manageUsersElement.querySelector("#user-list-manage-users").addEventListener("click", manageChannelUsers);
     userListContainer.appendChild(manageUsersElement);
     let currentChannel = info;
-    while (currentChannel.parent) {
-        let channel = channels[currentChannel.parent];
+    while (currentChannel.users.type === packets.ChannelUsersType.PARENT) {
+        let channel = channels[currentChannel.users.type];
         if (!channel) {
             break;
         }
         currentChannel = channel;
     }
     userListManageUsersUsers.replaceChildren();
-    if (currentChannel.users) {
-        for (let user of currentChannel.users) {
+    if (currentChannel.users.type === packets.ChannelUsersType.USER_LIST) {
+        for (let user of currentChannel.users.users) {
             users.updateUserData(user);
             let userElement = userListUserTemplate.content.cloneNode(true);
             userElement.firstElementChild.dataset.userId = base64.encodeURL(user.userID);
@@ -326,21 +327,21 @@ api.setChannelInfoHandler((info) => {
             addManageChannelUser(user, false);
         }
         for (let user of friends) {
-            if (currentChannel.users.map(user => user.userID).includes(user.userID)) {
+            if (currentChannel.users.users.map(user => user.userID).includes(user.id)) {
                 continue;
             }
             addManageChannelUser(user, true);
         }
     }
-    if (info.channelType === api.CHANNEL_TYPE_TEXT) {
-        api.markMessagesAsRead(currentChannelID, info.messageCount);
+    if (info.type === packets.ChannelType.TEXT) {
+        api.markMessagesAsRead(currentChannelID, info.messageInfo.count);
         let channelListEntry = channelList.querySelector(`[data-id="${base64.encodeURL(currentChannelID)}"]`);
-        channelListEntry.textContent = info.channelName;
+        channelListEntry.textContent = info.name;
         channelListEntry.dataset.unreadMessages = "0";
     }
-    else if (info.channelType === api.CHANNEL_TYPE_VOICE) {
+    else if (info.type === packets.ChannelType.VOICE) {
         voiceChannelUsers.replaceChildren();
-        for (let activeUser of info.activeUsers) {
+        for (let activeUser of info.voiceInfo.activeUsers) {
             let userElement = voiceChannelUserTemplate.content.cloneNode(true);
             userElement.firstElementChild.dataset.userId = base64.encodeURL(activeUser);
             users.initElement(userElement);
@@ -713,16 +714,16 @@ function changeChannel(channelID) {
             mainArea.style.display = "flex";
         }
     }
-    else if(typing) {
+    else if (typing) {
         api.setTyping(false, currentChannelID);
         typing = false;
     }
     if (currentChannelType !== type) {
-        if (type === api.CHANNEL_TYPE_TEXT) {
+        if (type === packets.ChannelType.TEXT) {
             voiceChannelContainer.style.display = "none";
             textChannelContainer.style.display = "flex";
         }
-        else if (type === api.CHANNEL_TYPE_VOICE) {
+        else if (type === packets.ChannelType.VOICE) {
             textChannelContainer.style.display = "none";
             voiceChannelContainer.style.display = "flex";
         }
@@ -731,7 +732,7 @@ function changeChannel(channelID) {
     messages = {};
     currentChannelID = channelID;
     pendingReplyIndex = undefined;
-    if (type === api.CHANNEL_TYPE_TEXT) {
+    if (type === packets.ChannelType.TEXT) {
         messageContainer.replaceChildren();
     }
     api.requestChannelInfo(channelID);
@@ -749,12 +750,12 @@ function openAddChannelMenu() {
     }
     addChannelParent.innerHTML = "<option value=\"none\">None</option>";
     for (let channel of Object.values(channels)) {
-        if (channel.channelType !== api.CHANNEL_TYPE_CATEGORY) {
+        if (channel.type !== packets.ChannelType.CATEGORY) {
             continue;
         }
         let parentElement = document.createElement("option");
-        parentElement.textContent = channel.channelName;
-        parentElement.value = base64.encodeURL(channel.channelID);
+        parentElement.textContent = channel.name;
+        parentElement.value = base64.encodeURL(channel.id);
         addChannelParent.appendChild(parentElement);
     }
     addChannelMenu.showModal();
@@ -778,7 +779,7 @@ function addChannelFromMenu() {
             let username = friend.querySelector(".add-channel-friend-name").textContent;
             for (let f of friends) {
                 if (f.username === username) {
-                    selectedFriends.push(f.userID);
+                    selectedFriends.push(f.id);
                 }
             }
         }
@@ -1108,40 +1109,41 @@ async function uploadAvatarFile(file) {
 
 function addChannel(channel) {
     let containerElement = channelList;
-    if (channel.parent) {
-        containerElement = channelList.querySelector(`[data-id="${base64.encodeURL(channel.parent)}"]`);
+    if (channel.users.type === packets.ChannelUsersType.PARENT) {
+        containerElement = channelList.querySelector(`[data-id="${base64.encodeURL(channel.users.parent)}"]`).parentElement;
     }
-    let alreadyExists = channelList.querySelector(`[data-id="${base64.encodeURL(channel.channelID)}"]`) !== null;
-    if (channel.channelType !== api.CHANNEL_TYPE_CATEGORY) {
+    let alreadyExists = channelList.querySelector(`[data-id="${base64.encodeURL(channel.id)}"]`) !== null;
+    if (channel.type !== packets.ChannelType.CATEGORY) {
         if (alreadyExists) {
             return;
         }
         let channelElement = document.importNode(channelTemplate.content, true).firstElementChild;
-        channelElement.textContent = channel.channelName;
-        if (channel.channelType === api.CHANNEL_TYPE_TEXT) {
-            if (channel.lastMessage < channel.messageCount) {
-                let unreadMessages = channel.messageCount - channel.lastMessage;
+        channelElement.textContent = channel.name;
+        if (channel.type === packets.ChannelType.TEXT) {
+            if (channel.lastMessage < channel.messageInfo.count) {
+                let unreadMessages = channel.messageInfo.count - channel.messageInfo.lastRead;
                 channelElement.innerHTML += ` <span class="channel-unread-icon">${unreadMessages}</span>`;
                 channelElement.dataset.unreadMessages = String(unreadMessages);
             }
         }
-        else if (channel.channelType === api.CHANNEL_TYPE_VOICE) {
+        else if (channel.type === packets.ChannelType.VOICE) {
             channelElement.innerHTML = `<i class="fa-solid fa-phone"></i> ${channelElement.innerHTML}`;
         }
-        channelElement.addEventListener("click", () => changeChannel(channel.channelID));
-        channelElement.dataset.id = base64.encodeURL(channel.channelID);
-        channelElement.dataset.type = channel.channelType;
+        channelElement.addEventListener("click", () => changeChannel(channel.id));
+        channelElement.dataset.id = base64.encodeURL(channel.id);
+        channelElement.dataset.type = channel.type;
         containerElement.appendChild(channelElement);
     }
     else {
         if (!alreadyExists) {
             let channelElement = document.importNode(categoryChannelTemplate.content, true).firstElementChild;
-            channelElement.querySelector(".channel").textContent = channel.channelName;
-            channelElement.dataset.id = base64.encodeURL(channel.channelID);
-            channelElement.dataset.type = channel.channelType;
+            let channelSummary = channelElement.querySelector(".channel");
+            channelSummary.textContent = channel.name;
+            channelSummary.dataset.id = base64.encodeURL(channel.id);
+            channelSummary.dataset.type = channel.type;
             containerElement.appendChild(channelElement);
         }
-        for (let subchannel of channel.subchannels) {
+        for (let subchannel of channel.categoryInfo.subchannels) {
             addChannel(subchannel);
         }
     }

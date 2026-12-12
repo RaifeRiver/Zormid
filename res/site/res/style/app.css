@@ -230,6 +230,7 @@ p {
     overflow: hidden;
     flex-shrink: 0;
     border-radius: var(--shape-radius);
+    font-weight: bold;
 }
 
 .channel:hover {

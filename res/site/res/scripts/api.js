@@ -1,16 +1,10 @@
 import * as base64 from "./base64.js";
+import * as packets from "./packets.js";
 
 let websocket;
 let connected = false;
 let encoder = new TextEncoder();
-let decoder = new TextDecoder();
 let pendingUploads = {};
-
-export const USER_ID_SIZE = 12;
-
-export const CHANNEL_TYPE_TEXT = 0;
-export const CHANNEL_TYPE_VOICE = 1;
-export const CHANNEL_TYPE_CATEGORY = 2;
 
 export let connectHandler;
 export function setConnectHandler(handler) {
@@ -127,180 +121,65 @@ export function setFileUploadSuccessHandler(handler) {
     fileUploadSuccessHandler = handler;
 }
 
-function readString(packet, pos) {
-    let size = packet.getUint32(pos, true);
-    let bytes = new Uint8Array(packet.buffer, pos + 4, size);
-    return {text: decoder.decode(bytes), bytes: size};
-}
-
-function readID(packet, pos, size) {
-    let id = "";
-    for (let i = 0; i < size; i++) {
-        id += String.fromCharCode(packet.getUint8(pos + i));
-    }
-    return id;
-}
-
-function readExtendedChannel(packet, pos) {
-    let startingPos = pos;
-    let channelID = readID(packet, pos, 20);
-    let channelType = packet.getUint32(pos + 20, true);
-    let {text: channelName, bytes: channelSize} = readString(packet, pos + 24);
-    pos += channelSize + 28;
-    let userDataType = packet.getUint32(pos, true);
-    pos += 4;
-    let channel = {channelID: channelID, channelType: channelType, channelName: channelName};
-    if (userDataType === 0) {
-        channel.users = [];
-        let userCount = packet.getUint32(pos, true);
-        pos += 4;
-        for (let i = 0; i < userCount; i++) {
-            let userID = readID(packet, pos, USER_ID_SIZE);
-            let {text: username, bytes: usernameSize} = readString(packet, pos + USER_ID_SIZE);
-            pos += USER_ID_SIZE + 4 + usernameSize;
-            let {text: avatar, bytes: avatarSize} = readString(packet, pos);
-            let status = packet.getUint32(pos + 4 + avatarSize, true);
-            pos += 8 + avatarSize;
-            channel.users.push({userID: userID, username: username, avatar: avatar, status: status});
-        }
-    }
-    else if (userDataType === 1) {
-        let parent = readID(packet, pos, 20);
-        pos += 20;
-        channel.parent = parent;
-    }
-    if (channelType === CHANNEL_TYPE_TEXT) {
-        channel.messageCount = packet.getUint32(pos, true);
-        channel.lastMessage = packet.getUint32(pos + 4, true);
-        pos += 8;
-    }
-    else if (channelType === CHANNEL_TYPE_VOICE) {
-        channel.activeUsers = [];
-        let activeUserCount = packet.getUint32(pos, true);
-        pos += 4;
-        for (let i = 0; i < activeUserCount; i++) {
-            let userID = readID(packet, pos, USER_ID_SIZE);
-            pos += USER_ID_SIZE;
-            channel.activeUsers.push(userID);
-        }
-    }
-    else if (channelType === CHANNEL_TYPE_CATEGORY) {
-        channel.subchannels = [];
-        let subchannelCount = packet.getUint32(pos, true);
-        pos += 4;
-        for (let i = 0; i < subchannelCount; i++) {
-            let {channel: subchannel, size: size} = readExtendedChannel(packet, pos);
-            pos += size;
-            channel.subchannels.push(subchannel);
-        }
-    }
-    return {channel: channel, size: pos - startingPos};
-}
-
-async function processPacket(packet) {
-    let view = new DataView(packet);
-    let id = view.getUint32(0, true);
+async function processPacket(buffer) {
+    let packet = new packets.PacketReader(buffer);
+    let id = packet.readUint32();
     switch (id) {
         case 0x0:
             if (authHandler) {
-                let {text: username, bytes: usernameLength} = readString(view, 4);
-                let avatar = readString(view, 8 + usernameLength).text;
+                let username = packet.readString();
+                let avatar = packet.readString();
                 authHandler({username: username, avatar: avatar});
             }
             break;
         case 0x1:
             if (friendListRequestHandler) {
-                let friendCount = view.getUint32(4, true);
-                let friends = [];
-                let pos = 8;
-                for (let i = 0; i < friendCount; i++) {
-                    let id = readID(view, pos, USER_ID_SIZE);
-                    let {text: username, bytes: usernameSize} = readString(view, pos + USER_ID_SIZE);
-                    pos += 4 + USER_ID_SIZE + usernameSize;
-                    let {text: avatar, bytes: avatarSize} = readString(view, pos);
-                    let status = view.getUint32(pos + 4 + avatarSize, true);
-                    pos += 8 + avatarSize;
-                    friends.push({userID: id, username: username, avatar: avatar, status: status});
-                }
+                let friends = packet.readArray(packet.readUser);
                 friendListRequestHandler(friends);
             }
             break;
         case 0x2:
             if (usernameRequestHandler) {
-                let userID = readID(view, 4, USER_ID_SIZE);
-                let username = readString(view, 4 + USER_ID_SIZE).text;
-                usernameRequestHandler(username, userID);
+                let id = packet.readUserIDString();
+                let username = packet.readString();
+                usernameRequestHandler(username, id);
             }
             break;
         case 0x3:
             if (channelListRequestHandler) {
-                let channelCount = view.getUint32(4, true);
-                let channels = [];
-                let pos = 8;
-                for (let i = 0; i < channelCount; i++) {
-                    let {channel: channel, size: size} = readExtendedChannel(view, pos);
-                    pos += size;
-                    channels.push(channel);
-                }
+                let channels = packet.readArray(packet.readExtendedChannel);
                 channelListRequestHandler(channels);
             }
             break;
         case 0x4:
             if (messageHandler) {
-                let userID = readID(view, 4, USER_ID_SIZE);
-                let channelID = readID(view, 4 + USER_ID_SIZE, 20);
-                let {text: content, bytes: contentSize} = readString(view, 24 + USER_ID_SIZE);
-                let {text: username, bytes: usernameSize} = readString(view, 28 + USER_ID_SIZE + contentSize);
-                let index = view.getUint32(32 + USER_ID_SIZE + contentSize + usernameSize, true);
-                let timestamp = new Date(Number(view.getBigInt64(36 + USER_ID_SIZE + contentSize + usernameSize, true)));
-                let message = {index: index, content: content, username: username, channelID: channelID, userID: userID, timestamp: timestamp};
-                if (view.getUint8(44 + USER_ID_SIZE + contentSize + usernameSize) !== 0) {
-                    message.replyIndex = view.getUint32(45 + USER_ID_SIZE + contentSize + usernameSize, true);
-                }
-                messageHandler(message);
+                let channelID = packet.readChannelIDString();
+                let index = packet.readUint32();
+                let message = packet.readMessage();
+                messageHandler(channelID, index, message);
             }
             break;
         case 0x5:
             if (channelInfoHandler) {
-                let channel = readExtendedChannel(view, 4).channel;
+                let channel = packet.readExtendedChannel();
                 channelInfoHandler(channel);
             }
             break;
         case 0x6:
             if (channelMessagesHandler) {
-                let channelID = readID(view, 4, 20);
-                let firstMessage = view.getUint32(24, true);
-                let messageCount = view.getUint32(28, true);
-                let messages = [];
-                let pos = 32;
-                for (let i = 0; i < messageCount; i++) {
-                    let userID = readID(view, pos, USER_ID_SIZE);
-                    pos += USER_ID_SIZE;
-                    let {text: content, bytes: contentSize} = readString(view, pos);
-                    pos += contentSize + 4;
-                    let {text: username, bytes: usernameSize} = readString(view, pos);
-                    pos += usernameSize + 4;
-                    let timestamp = new Date(Number(view.getBigInt64(pos, true)));
-                    pos += 8;
-                    let message = {userID: userID, content: content, username: username, timestamp: timestamp};
-                    let isReply = view.getUint8(pos) !== 0;
-                    pos += 1;
-                    if (isReply) {
-                        message.replyIndex = view.getUint32(pos, true);
-                        pos += 4;
-                    }
-                    messages.push(message);
-                }
+                let channelID = packet.readChannelIDString();
+                let firstMessage = packet.readUint32();
+                let messages = packet.readArray(packet.readMessage);
                 channelMessagesHandler({channelID: channelID, firstMessage: firstMessage, messages: messages});
             }
             break;
         case 0x7:
-            let fileID = readID(view, 4, 20);
+            let fileID = packet.readFileIDString();
             if (!pendingUploads[fileID]) {
                 break;
             }
-            let status = view.getUint8(24);
-            if (status === 0) {
+            let status = packet.readUploadStatus();
+            if (status === packets.UploadStatus.UPLOAD) {
                 let file = pendingUploads[fileID];
                 let nameBytes = encoder.encode(file.name);
                 let fileBuffer = await file.arrayBuffer();
@@ -321,12 +200,12 @@ async function processPacket(packet) {
                 }
                 websocket.send(buffer);
             }
-            else if (status === 1) {
+            else if (status === packets.UploadStatus.TOO_LARGE) {
                 if (uploadFailedHandler) {
                     uploadFailedHandler(base64.encodeURL(fileID), "File too large");
                 }
             }
-            else if (status === 2) {
+            else if (status === packets.UploadStatus.EXISTS) {
                 if (fileUploadSuccessHandler) {
                     fileUploadSuccessHandler(base64.encodeURL(fileID));
                 }
@@ -335,94 +214,84 @@ async function processPacket(packet) {
             break;
         case 0x8:
             if (sessionsRequestHandler) {
-                let sessionCount = view.getUint32(4, true);
-                let sessions = [];
-                let pos = 8;
-                for (let i = 0; i < sessionCount; i++) {
-                    let {text: userAgent, bytes: length} = readString(view, pos);
-                    pos += 4 + length;
-                    sessions.push(userAgent);
-                }
+                let sessions = packet.readArray(packet.readString);
                 sessionsRequestHandler(sessions);
             }
             break;
         case 0x9:
             if (userInfoHandler) {
-                let userID = readID(view, 4, USER_ID_SIZE);
-                let {text: username, bytes: usernameLength} = readString(view, 4 + USER_ID_SIZE);
-                let {text: avatar, bytes: avatarLength} = readString(view, 8 + USER_ID_SIZE + usernameLength);
-                let status = view.getUint32(12 + USER_ID_SIZE + usernameLength + avatarLength, true);
-                userInfoHandler({userID: userID, username: username, avatar: avatar, status: status});
+                let user = packet.readUser();
+                userInfoHandler(user);
             }
             break;
         case 0xA:
             if (channelAddHandler) {
-                let channel = readExtendedChannel(view, 4).channel;
+                let channel = packet.readExtendedChannel();
                 channelAddHandler(channel);
             }
             break;
         case 0xB:
             if (channelRemoveHandler) {
-                let channelID = readID(view, 4, 20);
+                let channelID = packet.readChannelIDString();
                 channelRemoveHandler(channelID);
             }
             break;
         case 0xC:
             if (userTypingChangeHandler) {
-                let channelID = readID(view, 4, 20);
-                let userID = readID(view, 24, USER_ID_SIZE);
-                let typing = view.getUint8(24 + USER_ID_SIZE) !== 0;
+                let channelID = packet.readChannelIDString();
+                let userID = packet.readUserIDString();
+                let typing = packet.readBool();
                 userTypingChangeHandler({channelID: channelID, userID: userID, typing: typing});
             }
             break;
         case 0xD:
             if (callJoinedHandler) {
-                let userID = readID(view, 4, USER_ID_SIZE);
+                let userID = packet.readUserIDString();
                 callJoinedHandler(userID);
             }
             break;
         case 0xE:
             if (callOfferHandler) {
-                let response = view.getUint8(4) !== 0;
-                let userID = readID(view, 5, USER_ID_SIZE);
-                let offer = readString(view, 5 + USER_ID_SIZE).text;
+                let response = packet.readBool();
+                let userID = packet.readUserIDString();
+                let offer = packet.readString();
                 callOfferHandler({type: response ? "answer" : "offer", sdp: offer}, response, userID);
             }
             break;
         case 0xF:
             if (callCandidateHandler) {
-                let userID = readID(view, 4, USER_ID_SIZE);
-                let {text: candidate, bytes: candidateLength} = readString(view, 4 + USER_ID_SIZE);
-                let {text: sdpMid, bytes: sdpMidLength} = readString(view, 8 + USER_ID_SIZE + candidateLength);
-                let sdpMLineIndex = view.getUint32(12 + USER_ID_SIZE + candidateLength + sdpMidLength, true);
+                let userID = packet.readUserIDString();
+                let candidate = packet.readString();
+                let sdpMid = packet.readString();
+                let sdpMLineIndex = packet.readUint32();
                 callCandidateHandler(userID, {candidate: candidate, sdpMid: sdpMid, sdpMLineIndex: sdpMLineIndex});
             }
             break;
         case 0x10:
             if (callLeftHandler) {
-                let channelID = readID(view, 4, 20);
-                let userID = readID(view, 24, USER_ID_SIZE);
+                let channelID = packet.readChannelIDString();
+                let userID = packet.readUserIDString();
                 callLeftHandler(channelID, userID);
             }
             break;
         case 0x11:
             if (callChannelJoinedHandler) {
-                let channelID = readID(view, 4, 20);
-                let userID = readID(view, 24, USER_ID_SIZE);
+                let channelID = packet.readChannelIDString();
+                let userID = packet.readUserIDString();
                 callChannelJoinedHandler(channelID, userID);
             }
             break;
         case 0x12:
             if (messageEditHandler) {
-                let channelID = readID(view, 4, 20);
-                let index = view.getUint32(24, true);
-                let content = readString(view, 28).text;
+                let channelID = packet.readChannelIDString();
+                let index = packet.readUint32();
+                let content = packet.readString();
                 messageEditHandler(channelID, index, content);
             }
             break;
         case 0x13:
             if (fileUploadSuccessHandler) {
-                let fileID = readID(view, 4, 20);
+                let fileID = packet.readFileIDString();
                 fileUploadSuccessHandler(base64.encodeURL(fileID));
             }
             break;
@@ -462,14 +331,14 @@ export function connect() {
 }
 
 export function authenticate(userID, sessionID) {
-    let buffer = new ArrayBuffer(20 + USER_ID_SIZE);
+    let buffer = new ArrayBuffer(20 + packets.USER_ID_LENGTH);
     let view = new DataView(buffer);
     view.setUint32(0, 0x0, true);
-    for (let i = 0; i < USER_ID_SIZE; i++) {
+    for (let i = 0; i < packets.USER_ID_LENGTH; i++) {
         view.setUint8(i + 4, userID.charCodeAt(i));
     }
     for (let i = 0; i < 16; i++) {
-        view.setUint8(i + 4 + USER_ID_SIZE, sessionID.charCodeAt(i));
+        view.setUint8(i + 4 + packets.USER_ID_LENGTH, sessionID.charCodeAt(i));
     }
     websocket.send(buffer);
 }
@@ -482,21 +351,21 @@ export function requestFriendList() {
 }
 
 export function requestUsername(id) {
-    let buffer = new ArrayBuffer(4 + USER_ID_SIZE);
+    let buffer = new ArrayBuffer(4 + packets.USER_ID_LENGTH);
     let view = new DataView(buffer);
     let rawID = atob(id);
     view.setUint32(0, 0x2, true);
-    for (let i = 0; i < USER_ID_SIZE; i++) {
+    for (let i = 0; i < packets.USER_ID_LENGTH; i++) {
         view.setUint8(i + 4, rawID.charCodeAt(i));
     }
     websocket.send(buffer);
 }
 
 export function acceptFriendRequest(userID) {
-    let buffer = new ArrayBuffer(4 + USER_ID_SIZE);
+    let buffer = new ArrayBuffer(4 + packets.USER_ID_LENGTH);
     let view = new DataView(buffer);
     view.setUint32(0, 0x3, true);
-    for (let i = 0; i < USER_ID_SIZE; i++) {
+    for (let i = 0; i < packets.USER_ID_LENGTH; i++) {
         view.setUint8(i + 4, userID.charCodeAt(i));
     }
     websocket.send(buffer);
@@ -551,7 +420,7 @@ export function requestChannelMessages(channelID, firstMessage) {
 
 export function createChannel(type, name, users, parent) {
     let bytes = encoder.encode(name);
-    let buffer = new ArrayBuffer(17 + bytes.length + users.length * USER_ID_SIZE + (parent ? 20 : 0));
+    let buffer = new ArrayBuffer(17 + bytes.length + users.length * packets.USER_ID_LENGTH + (parent ? 20 : 0));
     let view = new DataView(buffer);
     view.setUint32(0, 0x7, true);
     view.setUint32(4, type, true);
@@ -561,14 +430,14 @@ export function createChannel(type, name, users, parent) {
     }
     view.setUint32(12 + bytes.length, users.length, true);
     for (let i = 0; i < users.length; i++) {
-        for (let j = 0; j < USER_ID_SIZE; j++) {
-            view.setUint8(i * USER_ID_SIZE + j + 16 + bytes.length, users[i].charCodeAt(j));
+        for (let j = 0; j < packets.USER_ID_LENGTH; j++) {
+            view.setUint8(i * packets.USER_ID_LENGTH + j + 16 + bytes.length, users[i].charCodeAt(j));
         }
     }
-    view.setUint8(users.length * USER_ID_SIZE + 16 + bytes.length, parent ? 1 : 0);
+    view.setUint8(users.length * packets.USER_ID_LENGTH + 16 + bytes.length, parent ? 1 : 0);
     if (parent) {
         for (let i = 0; i < 20; i++) {
-            view.setUint8(i + users.length * USER_ID_SIZE + 17 + bytes.length, parent.charCodeAt(i));
+            view.setUint8(i + users.length * packets.USER_ID_LENGTH + 17 + bytes.length, parent.charCodeAt(i));
         }
     }
     websocket.send(buffer);
@@ -587,7 +456,7 @@ export function changeUsername(name) {
 }
 
 export function changeChannelUsers(channel, users) {
-    let buffer = new ArrayBuffer(28 + users.length * USER_ID_SIZE);
+    let buffer = new ArrayBuffer(28 + users.length * packets.USER_ID_LENGTH);
     let view = new DataView(buffer);
     view.setUint32(0, 0xA, true);
     for (let i = 0; i < 20; i++) {
@@ -595,8 +464,8 @@ export function changeChannelUsers(channel, users) {
     }
     view.setUint32(24, users.length, true);
     for (let i = 0; i < users.length; i++) {
-        for (let j = 0; j < USER_ID_SIZE; j++) {
-            view.setUint8(i * USER_ID_SIZE + j + 28, users[i].charCodeAt(j));
+        for (let j = 0; j < packets.USER_ID_LENGTH; j++) {
+            view.setUint8(i * packets.USER_ID_LENGTH + j + 28, users[i].charCodeAt(j));
         }
     }
     websocket.send(buffer);
@@ -672,36 +541,36 @@ export function joinCall(channelID) {
 }
 
 export function sendCallOffer(userID, offer, response) {
-    let buffer = new ArrayBuffer(9 + USER_ID_SIZE + offer.sdp.length);
+    let buffer = new ArrayBuffer(9 + packets.USER_ID_LENGTH + offer.sdp.length);
     let view = new DataView(buffer);
     view.setUint32(0, 0x12, true);
-    for (let i = 0; i < USER_ID_SIZE; i++) {
+    for (let i = 0; i < packets.USER_ID_LENGTH; i++) {
         view.setUint8(i + 4, userID.charCodeAt(i));
     }
-    view.setUint8(4 + USER_ID_SIZE, response ? 1 : 0);
-    view.setUint32(5 + USER_ID_SIZE, offer.sdp.length, true);
+    view.setUint8(4 + packets.USER_ID_LENGTH, response ? 1 : 0);
+    view.setUint32(5 + packets.USER_ID_LENGTH, offer.sdp.length, true);
     for (let i = 0; i < offer.sdp.length; i++) {
-        view.setUint8(i + 9 + USER_ID_SIZE, offer.sdp.charCodeAt(i));
+        view.setUint8(i + 9 + packets.USER_ID_LENGTH, offer.sdp.charCodeAt(i));
     }
     websocket.send(buffer);
 }
 
 export function sendCallCandidate(userID, candidate) {
-    let buffer = new ArrayBuffer(20 + USER_ID_SIZE + candidate.candidate.length + candidate.sdpMid.length);
+    let buffer = new ArrayBuffer(20 + packets.USER_ID_LENGTH + candidate.candidate.length + candidate.sdpMid.length);
     let view = new DataView(buffer);
     view.setUint32(0, 0x13, true);
-    for (let i = 0; i < USER_ID_SIZE; i++) {
+    for (let i = 0; i < packets.USER_ID_LENGTH; i++) {
         view.setUint8(i + 4, userID.charCodeAt(i));
     }
-    view.setUint32(4 + USER_ID_SIZE, candidate.candidate.length, true);
+    view.setUint32(4 + packets.USER_ID_LENGTH, candidate.candidate.length, true);
     for (let i = 0; i < candidate.candidate.length; i++) {
-        view.setUint8(i + 8 + USER_ID_SIZE, candidate.candidate.charCodeAt(i));
+        view.setUint8(i + 8 + packets.USER_ID_LENGTH, candidate.candidate.charCodeAt(i));
     }
-    view.setUint32(8 + USER_ID_SIZE + candidate.candidate.length, candidate.sdpMid.length, true);
+    view.setUint32(8 + packets.USER_ID_LENGTH + candidate.candidate.length, candidate.sdpMid.length, true);
     for (let i = 0; i < candidate.sdpMid.length; i++) {
-        view.setUint8(i + 12 + USER_ID_SIZE + candidate.candidate.length, candidate.sdpMid.charCodeAt(i));
+        view.setUint8(i + 12 + packets.USER_ID_LENGTH + candidate.candidate.length, candidate.sdpMid.charCodeAt(i));
     }
-    view.setUint32(12 + USER_ID_SIZE + candidate.candidate.length + candidate.sdpMid.length, candidate.sdpMLineIndex, true);
+    view.setUint32(12 + packets.USER_ID_LENGTH + candidate.candidate.length + candidate.sdpMid.length, candidate.sdpMLineIndex, true);
     websocket.send(buffer);
 }
 
@@ -750,10 +619,10 @@ export function leaveChannel(channelID) {
 }
 
 export function removeFriend(userID) {
-    let buffer = new ArrayBuffer(4 + USER_ID_SIZE);
+    let buffer = new ArrayBuffer(4 + packets.USER_ID_LENGTH);
     let view = new DataView(buffer);
     view.setUint32(0, 0x18, true);
-    for (let i = 0; i < USER_ID_SIZE; i++) {
+    for (let i = 0; i < packets.USER_ID_LENGTH; i++) {
         view.setUint8(i + 4, userID.charCodeAt(i));
     }
     websocket.send(buffer);

@@ -451,11 +451,11 @@ namespace zormid::client {
 			}
 			net::http::PayloadWriter messagePayload;
 			messagePayload << 0x4u;
-			messagePayload << mUser->getID();
 			messagePayload << channelID;
+			messagePayload << index;
+			messagePayload << mUser->getID();
 			messagePayload << message;
 			messagePayload << mUser->getUsername();
-			messagePayload << index;
 			messagePayload << timestamp;
 			messagePayload << isReply;
 			if (isReply) {

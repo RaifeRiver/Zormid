@@ -20,7 +20,7 @@ let users = {};
 function processElement(element, user, field) {
     let value = user[field];
     if (value) {
-        let encodedID = base64.encodeURL(user.userID);
+        let encodedID = base64.encodeURL(user.id);
         if (field === "avatar" && value === "DEFAULT") {
             value = "/res/images/default-avatar.png";
         }
