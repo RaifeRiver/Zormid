@@ -86,6 +86,9 @@ namespace zormid {
 		mServer->setClientHandler([&](net::http::HTTPRequestHeader request, std::unique_ptr<net::Socket> client) {
 			net::http::HTTPResponseHeader response;
 			if (auto upgradeInsecureRequestsIt = request.headers.find("upgrade-insecure-requests"); !client->isHTTPS() && upgradeInsecureRequestsIt != request.headers.end() && upgradeInsecureRequestsIt->second == "1") {
+				if (request.headers.contains("via")) {
+					goto skipHTTPSCheck;
+				}
 				if (auto forwardedIt = request.headers.find("forwarded"); forwardedIt != request.headers.end() && util::string::toLower(forwardedIt->second).find("proto=https") != std::string::npos) {
 					goto skipHTTPSCheck;
 				}
