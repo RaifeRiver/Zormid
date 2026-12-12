@@ -1,6 +1,7 @@
 #include "ServerSocket.h"
 
 #include <fcntl.h>
+#include <iostream>
 #include <netinet/in.h>
 #include <stdexcept>
 #include <unistd.h>
@@ -45,7 +46,15 @@ namespace zormid::net {
 		if (!mHTTPS && fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK) == -1) {
 			return nullptr;
 		}
-		return std::make_unique<Socket>(fd, mHTTPS);
+		bool https = false;
+		if (mHTTPS) {
+			uint8_t firstByte;
+			recv(fd, &firstByte, sizeof(firstByte), MSG_PEEK);
+			if (firstByte == 0x16) {
+				https = true;
+			}
+		}
+		return std::make_unique<Socket>(fd, https);
 	}
 
 	ServerSocket::~ServerSocket() {
