@@ -96,6 +96,7 @@ let fileDownloadLink = document.getElementById("file-download-link");
 let emojiList = document.getElementById("emoji-list");
 let emojiListList = document.getElementById("emoji-list-list");
 let emojiListInput = document.getElementById("emoji-list-input");
+let emojiListCategories = document.getElementById("emoji-list-categories");
 
 let userSettingsMenu = document.getElementById("user-settings-menu");
 let userSettingsProfileTab = document.getElementById("user-settings-profile-tab");
@@ -153,7 +154,6 @@ let channelTypingUsers = [];
 let friends = [];
 let waitingForChannelMessages = false;
 let connectionAttempts = 0;
-let emojiEntries = [];
 let currentUserSettingsContent = userSettingsProfile;
 let uploadType;
 let connected = false;
@@ -606,20 +606,7 @@ api.setFileUploadSuccessHandler((fileID) => {
 connectionAttempts++;
 api.connect();
 
-emojis.setLoadHandler(() => {
-    emojiEntries = Object.entries(emojis.emojis);
-    let emojiHTML = "";
-    for (let i = 0; i < emojiEntries.length; i++) {
-        emojiHTML += `<li id="emoji-list-${i}"><button>${emojiEntries[i][1]}</button></li>`;
-    }
-    emojiListList.innerHTML = emojiHTML;
-    for (let i = 0; i < emojiEntries.length; i++) {
-        document.getElementById("emoji-list-" + i).addEventListener("click", () => {
-            messageInput.value += emojiEntries[i][1];
-        });
-    }
-    searchEmojiList();
-});
+emojis.setLoadHandler(searchEmojiList);
 emojis.loadEmojis();
 
 function sendMessage() {
@@ -982,23 +969,42 @@ function documentClickHandler(event) {
 
 function searchEmojiList() {
     let search = emojiListInput.value.toLowerCase().split(" ");
-    if (search.length === 0) {
-        for (let emoji of emojiListList.children) {
-            emoji.style.display = "inline-block";
-        }
-        return;
-    }
-    for (let emoji of emojiListList.children) {
-        let name = emojiEntries[parseInt(emoji.id.substring(11))][0];
-        let contains = true;
-        for (let word of search) {
-            if (!name.includes(word)) {
-                contains = false;
-                break;
+    if (search.length === 0 || search[0].length === 0) {
+        let emojiHTML = "";
+        let categoriesHTML = "";
+        for (let [name, category] of Object.entries(emojis.emojis)) {
+            emojiHTML += `<li class="emoji-list-category-title"><p>${name}</p></li>`;
+            for (let [emojiName, emoji] of Object.entries(category)) {
+                if (emojiName === "category_icon") {
+                    categoriesHTML += `<button title="${name}">${emoji}</button>`;
+                    continue;
+                }
+                emojiHTML += `<li><button>${emoji}</button></li>`;
             }
         }
-        emoji.style.display = contains ? "inline-block" : "none";
+        emojiListList.innerHTML = emojiHTML;
+        emojiListCategories.innerHTML = categoriesHTML;
+        return;
     }
+    let emojiHTML = "";
+    for (let category of Object.values(emojis.emojis)) {
+        for (let [name, emoji] of Object.entries(category)) {
+            if (name === "category_icon") {
+                continue;
+            }
+            let contains = true;
+            for (let word of search) {
+                if (!name.includes(word)) {
+                    contains = false;
+                    break;
+                }
+            }
+            if (contains) {
+                emojiHTML += `<li><button>${emoji}</button></li>`;
+            }
+        }
+    }
+    emojiListList.innerHTML = emojiHTML;
 }
 
 function openUserSettingsMenu() {
@@ -1592,6 +1598,25 @@ function closeConfirmDialog() {
     dangerConfirmationMenu.close();
 }
 
+function jumpToEmojiCategory(event) {
+    let category = event.target?.title;
+    for (let categoryMarker of emojiListList.querySelectorAll("p")) {
+        if (categoryMarker.textContent === category) {
+            emojiListList.scrollTo({
+                top: categoryMarker.offsetTop - emojiListList.offsetTop,
+                behavior: "smooth"
+            });
+            break;
+        }
+    }
+}
+
+function insertEmojiFromList(event) {
+    if (event.target.tagName === "BUTTON") {
+        messageInput.setRangeText(event.target.textContent, messageInput.selectionStart, messageInput.selectionEnd, "end");
+    }
+}
+
 messageInput.addEventListener("keydown", (event) => {
     if (event.shiftKey) {
         return;
@@ -1660,7 +1685,9 @@ uploadFileInput.addEventListener("change", async (event) => {
     }
 });
 
-emojiListInput.addEventListener("input", searchEmojiList)
+emojiListInput.addEventListener("input", searchEmojiList);
+emojiListCategories.addEventListener("click", jumpToEmojiCategory);
+emojiListList.addEventListener("click", insertEmojiFromList);
 
 userSettingsButton.addEventListener("click", openUserSettingsMenu);
 userSettingsProfileTab.addEventListener("click", () => openUserSettingsTab(userSettingsProfile));
