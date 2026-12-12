@@ -36,6 +36,10 @@ namespace zormid::net {
 			return mFD;
 		}
 
+		[[nodiscard]] bool isHTTPS() const {
+			return mHTTPS;
+		}
+
 		void close();
 
 	private:
