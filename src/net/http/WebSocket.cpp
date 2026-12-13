@@ -13,6 +13,11 @@ namespace zormid::net::http {
 		return *this;
 	}
 
+	PayloadWriter& PayloadWriter::operator<<(const uint8_t data) {
+		mBuffer.push_back(static_cast<char>(data));
+		return *this;
+	}
+
 	PayloadWriter& PayloadWriter::operator<<(const uint32_t data) {
 		write(&data, sizeof(uint32_t));
 		return *this;
@@ -50,6 +55,18 @@ namespace zormid::net::http {
 		return *this;
 	}
 
+	PayloadWriter& PayloadWriter::operator<<(const chat::RoleID& data) {
+		write(static_cast<const char*>(data), 8);
+		return *this;
+	}
+
+	PayloadWriter& PayloadWriter::operator<<(const util::Colour data) {
+		*this << data.red;
+		*this << data.green;
+		*this << data.blue;
+		return *this;
+	}
+
 	PayloadData PayloadWriter::buildPayload() {
 		PayloadData data = {};
 		data.type = PayloadType::BINARY;
@@ -77,6 +94,13 @@ namespace zormid::net::http {
 		mIndex += size;
 	}
 
+	void PayloadReader::operator>>(uint8_t& data) {
+		if (mIndex >= mData.size) {
+			throw std::out_of_range("Payload read out of bounds");
+		}
+		data = mData.data[mIndex++];
+	}
+
 	void PayloadReader::operator>>(uint32_t& data) {
 		if (mIndex + sizeof(uint32_t) > mData.size) {
 			throw std::out_of_range("Payload read out of bounds");
@@ -86,12 +110,8 @@ namespace zormid::net::http {
 	}
 
 	void PayloadReader::operator>>(bool& data) {
-		if (mIndex >= mData.size) {
-			throw std::out_of_range("Payload read out of bounds");
-		}
 		uint8_t i;
-		memcpy(&i, mData.data + mIndex, sizeof(uint8_t));
-		mIndex += sizeof(uint8_t);
+		*this >> i;
 		data = i != 0;
 	}
 
@@ -104,6 +124,12 @@ namespace zormid::net::http {
 		data.resize(size);
 		memcpy(data.data(), mData.data + mIndex, size);
 		mIndex += size;
+	}
+
+	void PayloadReader::operator>>(util::Colour& data) {
+		*this >> data.red;
+		*this >> data.green;
+		*this >> data.blue;
 	}
 
 	chat::ChannelID PayloadReader::readChannelID() {
@@ -134,6 +160,16 @@ namespace zormid::net::http {
 		memcpy(buffer, mData.data + mIndex, user::manager::USER_ID_SIZE);
 		mIndex += user::manager::USER_ID_SIZE;
 		return user::manager::UserID(buffer);
+	}
+
+	chat::RoleID PayloadReader::readRoleID() {
+		if (mIndex + 8 > mData.size) {
+			throw std::out_of_range("Payload read out of bounds");
+		}
+		char buffer[8];
+		memcpy(buffer, mData.data + mIndex, 8);
+		mIndex += 8;
+		return chat::RoleID(buffer);
 	}
 
 	PayloadReader::~PayloadReader() {

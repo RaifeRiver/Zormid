@@ -1,27 +1,30 @@
 # Data Types
 
-| Type                       | Description                                                                                                |
-|----------------------------|------------------------------------------------------------------------------------------------------------|
-| `string`                   | `uint32` length followed by content                                                                        |
-| `x[]`                      | Array of type `x` defined as `uint32` length followed by the data                                          |
-| `user_id`                  | 12 byte user ID                                                                                            |
-| `status`                   | `uint32` enum<br>`0` - Offline<br>`1` - Online                                                             |
-| `user`                     | id: `user_id`<br>username: `string`<br>avatar: `string`<br>status: `status`                                |
-| `channel_id`               | 20 byte channel ID                                                                                         |
-| `channel`                  | id: `channel_id`<br>type: `channel_type`<br>name: `string`                                                 |
-| `message`                  | from: `user_id`<br>content: `string`<br>username: `string`<br>timestamp: `int64`<br>reply_index: `uint32?` |
-| `file_id`                  | 20 byte SHA1 hash of the file contents                                                                     |
-| `upload_status`            | `uint8` enum<br>`0` - Upload<br>`1` - File too large<br>`2` - File already uploaded                        |
-| `session_id`               | 16 byte session ID                                                                                         |
-| `bool`                     | 1 byte boolean value                                                                                       |
-| `channel_type`             | `uint32` enum<br>`0` - Text<br>`1` - Voice<br>`2` - Category                                               |
-| `extended_channel[type=0]` | channel: `channel`<br>users: `channel_users`<br>message_count: `uint32`<br>last_read: `uint32`             |
-| `extended_channel[type=1]` | channel: `channel`<br>users: `channel_users`<br>active_users: `user_id[]`                                  |
-| `extended_channel[type=2]` | channel: `channel`<br>users: `channel_users`<br>subchannels: `extended_channel[]`                          |
-| `x?`                       | Optional, `bool`, if true followed by value of type `x`                                                    |
-| `channel_users_type`       | `uint32` enum<br>`0` - User list<br>`1` - Parent                                                           |
-| `channel_users[type=0]`    | type: `channel_users_type`<br>users: `user[]`                                                              |
-| `channel_users[type=1]`    | type: `channel_users_type`<br>parent: `channel_id`                                                         |
+| Type                                            | Description                                                                                                |
+|-------------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| `string`                                        | `uint32` length followed by content                                                                        |
+| `x[]`                                           | Array of type `x` defined as `uint32` length followed by the data                                          |
+| `user_id`                                       | 12 byte user ID                                                                                            |
+| `status`                                        | `uint32` enum<br>`0` - Offline<br>`1` - Online                                                             |
+| `user`                                          | id: `user_id`<br>username: `string`<br>avatar: `string`<br>status: `status`                                |
+| `channel_id`                                    | 20 byte channel ID                                                                                         |
+| `channel`                                       | id: `channel_id`<br>type: `channel_type`<br>name: `string`<br>parent: `channel_id?`                        |
+| `message`                                       | from: `user_id`<br>content: `string`<br>username: `string`<br>timestamp: `int64`<br>reply_index: `uint32?` |
+| `file_id`                                       | 20 byte SHA1 hash of the file contents                                                                     |
+| `upload_status`                                 | `uint8` enum<br>`0` - Upload<br>`1` - File too large<br>`2` - File already uploaded                        |
+| `session_id`                                    | 16 byte session ID                                                                                         |
+| `bool`                                          | 1 byte boolean value                                                                                       |
+| `channel_type`                                  | `uint32` enum<br>`0` - Text<br>`1` - Voice<br>`2` - Category                                               |
+| `extended_channel_base[!channel.parent]`        | channel: `channel`<br>users: `channel_user[]`<br>roles: `role[]`                                           |
+| `extended_channel_base[channel.parent]`         | channel: `channel`                                                                                         |
+| `extended_channel[base_channel.channel.type=0]` | base_channel: `extended_channel_base`<br>message_count: `uint32`<br>last_read: `uint32`                    |
+| `extended_channel[base_channel.channel.type=1]` | base_channel: `extended_channel_base`<br>active_users: `user_id[]`                                         |
+| `extended_channel[base_channel.channel.type=2]` | base_channel: `extended_channel_base`<br>children: `extended_channel[]`                                    |
+| `x?`                                            | Optional, `bool`, if true followed by value of type `x`                                                    |
+| `channel_user`                                  | id: `user_id`<br>role: `role_id?`                                                                          |
+| `role_id`                                       | 8 byte role ID                                                                                             |
+| `role`                                          | id: `role_id`<br>name: `string`<br>colour: `colour`                                                                            |
+| `colour`                                        | red: `uint8`<br>green: `uint8`<br>blue: `uint8`                                                            |
 
 # Server To Client
 
@@ -77,3 +80,7 @@
 | `0x16` | channel_id: `channel_id`<br>index: `uint32`<br>content: `string`                              | Edits a sent message from this user, content lengtht 0 deletes the message |
 | `0x17` | channel_id: `channel_id`                                                                      | Leaves a channel                                                           |
 | `0x18` | user_id: `user_id`                                                                            | Removes a friend                                                           |
+| `0x19` | channel_id: `channel_id`<br>name: `string`<br>colour: `colour`                                | Creates a user role for a channel                                          |
+| `0x1A` | channel_id: `channel_id`<br>role: `role`                                                      | Edits a user role                                                          |
+| `0x1B` | channel_id: `channel_id`<br>user_id: `user_id`<br>role_id: `role_id?`                         | Sets or clears a user's channel role                                       |
+| `0x1C` | channel_id: `channel_id`<br>name: `string`                                                    | Renames the channel                                                        |

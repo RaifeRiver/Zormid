@@ -1,4 +1,6 @@
 import * as base64 from "./base64.js";
+import * as colours from "./colours.js";
+import * as packets from "./packets.js";
 
 const USER_FIELDS = {
     username: {
@@ -12,10 +14,15 @@ const USER_FIELDS = {
     status: {
         id: "status",
         type: "status"
+    },
+    role: {
+        id: "role",
+        type: "role"
     }
 };
 
 let users = {};
+let roles = [];
 
 function processElement(element, user, field) {
     let value = user[field];
@@ -38,21 +45,48 @@ function processElement(element, user, field) {
                 child.src = value;
             }
             else if (data.type === "status") {
-                child.style["background-color"] = `var(--theme-${value === 0 ? "offline" : "online"}-color)`;
+                child.style.backgroundColor = `var(--theme-${value === packets.UserStatus.ONLINE ? "online" : "offline"}-color)`;
+            }
+            else if (data.type === "role") {
+                let role = roles.find((r) => r.id === value);
+                if (role) {
+                    child.style.color = colours.rgbToHex(role.colour);
+                }
+                else {
+                    delete child.style.color;
+                }
+            }
+        }
+    }
+    else {
+        if (field === "role") {
+            let encodedID = base64.encodeURL(user.id);
+            for (let child of element.querySelectorAll(`[data-user-id="${encodedID}"] .user-role`)) {
+                delete child.style.color;
             }
         }
     }
 }
 
 export function updateUserData(user) {
-    if (users[user.userID]) {
-        Object.assign(users[user.userID], user);
+    if (users[user.id]) {
+        Object.assign(users[user.id], user);
+        if (!user.role) {
+            delete users[user.id].role;
+        }
     }
     else {
-        users[user.userID] = user;
+        users[user.id] = user;
     }
     for (let field of Object.keys(USER_FIELDS)) {
-        processElement(document, users[user.userID], field);
+        processElement(document, users[user.id], field);
+    }
+}
+
+export function updateRoles(r) {
+    roles = r;
+    for (let user of Object.values(users)) {
+        processElement(document, user, "role");
     }
 }
 

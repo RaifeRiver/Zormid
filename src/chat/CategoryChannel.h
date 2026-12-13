@@ -7,8 +7,8 @@ namespace zormid::chat {
 	public:
 		explicit CategoryChannel(const ChannelID& id);
 
-		[[nodiscard]] std::vector<ChannelID>& getSubchannels() {
-			return mSubchannels;
+		[[nodiscard]] std::vector<ChannelID>& getChildren() {
+			return mChildren;
 		}
 
 		~CategoryChannel() override;
@@ -19,6 +19,6 @@ namespace zormid::chat {
 		void createNewSave_() override;
 
 	private:
-		std::vector<ChannelID> mSubchannels = {};
+		std::vector<ChannelID> mChildren = {};
 	};
 }

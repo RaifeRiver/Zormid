@@ -7,6 +7,7 @@
 #include "HTTPHeader.h"
 #include "chat/TextChannel.h"
 #include "net/Socket.h"
+#include "util/Colour.h"
 
 namespace zormid::user {
 	struct Session;
@@ -28,6 +29,8 @@ namespace zormid::net::http {
 	public:
 		PayloadWriter& write(const void* data, size_t size);
 
+		PayloadWriter& operator<<(uint8_t data);
+
 		PayloadWriter& operator<<(uint32_t data);
 
 		PayloadWriter& operator<<(int64_t data);
@@ -41,6 +44,10 @@ namespace zormid::net::http {
 		PayloadWriter& operator<<(const user::Session& data);
 
 		PayloadWriter& operator<<(const user::manager::UserID& data);
+
+		PayloadWriter& operator<<(const chat::RoleID& data);
+
+		PayloadWriter& operator<<(util::Colour data);
 
 		[[nodiscard]] PayloadData buildPayload();
 
@@ -56,17 +63,23 @@ namespace zormid::net::http {
 
 		void read(void* data, size_t size);
 
+		void operator>>(uint8_t& data);
+
 		void operator>>(uint32_t& data);
 
 		void operator>>(bool& data);
 
 		void operator>>(std::string& data);
 
+		void operator>>(util::Colour& data);
+
 		chat::ChannelID readChannelID();
 
 		user::Session readSession();
 
 		user::manager::UserID readUserID();
+
+		chat::RoleID readRoleID();
 
 		~PayloadReader();
 

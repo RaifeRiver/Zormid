@@ -1,5 +1,7 @@
 #include "FileStream.h"
 
+#include <iostream>
+
 namespace zormid::util {
 	IFileStream::IFileStream(const std::string& path) : mFileStream(path, std::ios::binary) {}
 
@@ -14,6 +16,10 @@ namespace zormid::util {
 	uint32_t IFileStream::read(void* buffer, const uint32_t size) {
 		mFileStream.read(static_cast<char*>(buffer), size);
 		return mFileStream.gcount();
+	}
+
+	void IFileStream::operator>>(uint8_t& value) {
+		read(&value, sizeof(uint8_t));
 	}
 
 	void IFileStream::operator>>(uint32_t& value) {
@@ -37,6 +43,12 @@ namespace zormid::util {
 		read(&value[0], length);
 	}
 
+	void IFileStream::operator>>(Colour& value) {
+		*this >> value.red;
+		*this >> value.green;
+		*this >> value.blue;
+	}
+
 	user::manager::UserID IFileStream::readUserID() {
 		char buffer[user::manager::USER_ID_SIZE];
 		read(buffer, user::manager::USER_ID_SIZE);
@@ -47,6 +59,12 @@ namespace zormid::util {
 		char buffer[20];
 		read(buffer, 20);
 		return chat::ChannelID(buffer);
+	}
+
+	chat::RoleID IFileStream::readRoleID() {
+		char buffer[8];
+		read(buffer, 8);
+		return chat::RoleID(buffer);
 	}
 
 	IFileStream::~IFileStream() {
@@ -68,6 +86,10 @@ namespace zormid::util {
 	void OFileStream::write(const void* buffer, const uint32_t size) {
 		mFileStream.write(static_cast<const char*>(buffer), size);
 		mPosition += size;
+	}
+
+	void OFileStream::operator<<(const uint8_t value) {
+		write(&value, sizeof(uint8_t));
 	}
 
 	void OFileStream::operator<<(const uint32_t value) {
@@ -94,6 +116,16 @@ namespace zormid::util {
 
 	void OFileStream::operator<<(const chat::ChannelID& value) {
 		write(static_cast<const char*>(value), sizeof(chat::ChannelID));
+	}
+
+	void OFileStream::operator<<(const chat::RoleID& value) {
+		write(static_cast<const char*>(value), sizeof(chat::RoleID));
+	}
+
+	void OFileStream::operator<<(const Colour value) {
+		*this << value.red;
+		*this << value.green;
+		*this << value.blue;
 	}
 
 	OFileStream::~OFileStream() {

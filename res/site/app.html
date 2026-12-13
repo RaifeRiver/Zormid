@@ -110,6 +110,7 @@
                     <p id="channel-name">Friends</p>
 
                     <div id="channel-settings-container">
+                        <button id="channel-settings-button" class="channel-settings-button"><i class="fa-solid fa-gear"></i></button>
                         <button id="channel-user-list-button" class="channel-settings-button"><i class="fa-solid fa-users"></i></button>
                     </div>
                 </div>
@@ -148,7 +149,7 @@
                             <img class="message-avatar user-avatar" alt="Avatar">
                             <div class="message-content-container">
                                 <div class="message-info-container">
-                                    <p class="message-username user-username"></p>
+                                    <p class="message-username user-username user-role"></p>
 
                                     <p class="message-timestamp"></p>
                                 </div>
@@ -362,14 +363,14 @@
         <dialog id="user-settings-menu" class="popup-menu">
             <h3>Settings</h3>
 
-            <div id="user-settings-container">
-                <div id="user-settings-tabs">
-                    <button id="user-settings-profile-tab" class="user-settings-tab">Profile</button>
-                    <button id="user-settings-sessions-tab" class="user-settings-tab">Sessions</button>
-                    <button id="user-settings-appearance-tab" class="user-settings-tab">Appearance</button>
+            <div class="settings-container">
+                <div class="settings-tabs">
+                    <button id="user-settings-profile-tab" class="settings-tab">Profile</button>
+                    <button id="user-settings-sessions-tab" class="settings-tab">Sessions</button>
+                    <button id="user-settings-appearance-tab" class="settings-tab">Appearance</button>
                 </div>
 
-                <div id="user-settings-profile" class="user-settings-content">
+                <div id="user-settings-profile" class="settings-content">
                     <h3>Profile</h3>
 
                     <button id="user-settings-profile-change-avatar">
@@ -382,7 +383,7 @@
                     <button id="user-settings-profile-logout">Logout</button>
                 </div>
 
-                <div id="user-settings-sessions" class="user-settings-content" style="display: none;">
+                <div class="settings-content" style="display: none;">
                     <h3>Sessions</h3>
 
                     <div id="user-settings-sessions-list"></div>
@@ -396,7 +397,7 @@
                     </template>
                 </div>
 
-                <div id="user-settings-appearance" class="user-settings-content" style="display: none;">
+                <div class="settings-content" style="display: none;">
                     <h3>Appearance</h3>
 
                     <label for="user-settings-appearance-theme">Theme:</label>
@@ -417,16 +418,6 @@
             </div>
 
             <button id="user-settings-close" class="close-button"><i class="fa-solid fa-xs fa-x"></i></button>
-        </dialog>
-
-        <dialog id="user-list-manage-users-menu" class="popup-menu">
-            <h3>Manage Users</h3>
-
-            <p>Users:</p>
-            <div id="user-list-manage-users-users"></div>
-
-            <button id="user-list-manage-users-confirm" class="dialog-confirm-button">Confirm</button>
-            <button id="user-list-manage-users-close" class="close-button"><i class="fa-solid fa-xs fa-x"></i></button>
         </dialog>
 
         <dialog id="notification-request" class="popup-menu">
@@ -472,6 +463,69 @@
                 <button id="danger-confirmation-confirm" class="dialog-request-button">Confirm</button>
             </div>
             <button id="danger-confirmation-close" class="close-button"><i class="fa-solid fa-xs fa-x"></i></button>
+        </dialog>
+
+        <dialog id="channel-settings-menu" class="popup-menu">
+            <h3>Channel Settings</h3>
+
+            <div id="channel-settings-menu-container" class="settings-container">
+                <div id="channel-settings-tabs" class="settings-tabs">
+                    <button class="settings-tab">Appearance</button>
+                    <button id="channel-settings-users-tab" class="settings-tab">Users</button>
+                    <button class="settings-tab">Roles</button>
+                </div>
+
+                <div class="settings-content">
+                    <h3>Appearance</h3>
+
+                    <label for="channel-settings-appearance-name">Name:</label>
+                    <input type="text" id="channel-settings-appearance-name" placeholder="Name...">
+                </div>
+
+                <div class="settings-content" style="display: none;">
+                    <h3>Users</h3>
+
+                    <div id="channel-settings-users-container"></div>
+
+                    <button id="channel-settings-users-confirm">Confirm</button>
+                </div>
+
+                <div class="settings-content" style="display: none;">
+                    <h3>Roles</h3>
+
+                    <button id="channel-settings-roles-new-role" class="channel-settings-roles-role">New Role</button>
+
+                    <div id="channel-settings-roles-container">
+
+                    </div>
+
+                    <template id="channel-settings-roles-role-template">
+                        <button class="channel-settings-roles-role"></button>
+                    </template>
+                </div>
+            </div>
+
+            <button id="channel-settings-close" class="close-button"><i class="fa-solid fa-xs fa-x"></i></button>
+        </dialog>
+
+        <dialog id="edit-role-menu" class="popup-menu">
+            <h3 id="edit-role-title">Edit Role</h3>
+
+            <label for="edit-role-name">Name:</label>
+            <input type="text" id="edit-role-name" placeholder="Name...">
+
+            <label for="edit-role-colour">Colour:</label>
+            <input type="color" id="edit-role-colour">
+
+            <p>Users:</p>
+
+            <div id="edit-role-users">
+
+            </div>
+
+            <button id="edit-role-confirm" class="dialog-confirm-button">Confirm</button>
+
+            <button id="edit-role-close" class="close-button"><i class="fa-solid fa-xs fa-x"></i></button>
         </dialog>
 
         <script type="module" src="/res/scripts/app.js"></script>

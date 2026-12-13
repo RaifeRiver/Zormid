@@ -17,9 +17,9 @@ namespace zormid::chat {
 		util::IFileStream fileStream(file + ".subchannels.dat");
 		uint32_t count;
 		fileStream >> count;
-		mSubchannels.reserve(count);
+		mChildren.reserve(count);
 		for (uint32_t i = 0; i < count; i++) {
-			mSubchannels.emplace_back(fileStream.readChannelID());
+			mChildren.emplace_back(fileStream.readChannelID());
 		}
 	}
 
@@ -28,9 +28,9 @@ namespace zormid::chat {
 		std::filesystem::create_directories(CHANNELS_DIR + hash.substr(0, 2));
 		const std::string file = CHANNELS_DIR + hash.substr(0, 2) + "/" + hash.substr(2);
 		util::OFileStream fileStream(file + ".subchannels.dat");
-		fileStream << static_cast<uint32_t>(mSubchannels.size());
-		for (const ChannelID& mSubchannel: mSubchannels) {
-			fileStream << mSubchannel;
+		fileStream << static_cast<uint32_t>(mChildren.size());
+		for (const ChannelID& mChild: mChildren) {
+			fileStream << mChild;
 		}
 	}
 

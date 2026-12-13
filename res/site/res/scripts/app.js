@@ -1,5 +1,6 @@
 import * as api from "./api.js";
 import * as base64 from "./base64.js";
+import * as colours from "./colours.js";
 import * as cookies from "./cookies.js";
 import * as emojis from "./emojis.js";
 import * as markdown from "./markdown.js";
@@ -77,16 +78,12 @@ let userInfoContainer = document.getElementById("user-info");
 let userSettingsButton = document.getElementById("user-settings-button");
 
 let channelSettingsContainer = document.getElementById("channel-settings-container");
+let channelSettingsButton = document.getElementById("channel-settings-button");
 let channelUserListButton = document.getElementById("channel-user-list-button");
 
 let userListContainer = document.getElementById("user-list-container");
 let userListUserTemplate = document.getElementById("user-list-user-template");
 let userListManageTemplate = document.getElementById("user-list-manage-template");
-
-let userListManageUsersMenu = document.getElementById("user-list-manage-users-menu");
-let userListManageUsersClose = document.getElementById("user-list-manage-users-close");
-let userListManageUsersUsers = document.getElementById("user-list-manage-users-users");
-let userListManageUsersConfirm = document.getElementById("user-list-manage-users-confirm");
 
 let insertInput = document.getElementById("insert-input");
 let uploadFileButton = document.getElementById("upload-file-button");
@@ -100,17 +97,13 @@ let emojiListInput = document.getElementById("emoji-list-input");
 let emojiListCategories = document.getElementById("emoji-list-categories");
 
 let userSettingsMenu = document.getElementById("user-settings-menu");
-let userSettingsProfileTab = document.getElementById("user-settings-profile-tab");
 let userSettingsProfile = document.getElementById("user-settings-profile");
 let userSettingsProfileChangeAvatar = document.getElementById("user-settings-profile-change-avatar");
 let userSettingsProfileUsername = document.getElementById("user-settings-profile-username");
 let userSettingsProfileLogout = document.getElementById("user-settings-profile-logout");
 let userSettingsSessionsTab = document.getElementById("user-settings-sessions-tab");
-let userSettingsSessions = document.getElementById("user-settings-sessions");
 let userSettingsSessionsList = document.getElementById("user-settings-sessions-list");
 let userSettingsSessionsSessionTemplate = document.getElementById("user-settings-sessions-session-template");
-let userSettingsAppearanceTab = document.getElementById("user-settings-appearance-tab");
-let userSettingsAppearance = document.getElementById("user-settings-appearance");
 let userSettingsAppearanceTheme = document.getElementById("user-settings-appearance-theme");
 let userSettingsAppearanceShape = document.getElementById("user-settings-appearance-shape");
 let userSettingsClose = document.getElementById("user-settings-close");
@@ -142,6 +135,25 @@ let dangerConfirmationCancel = document.getElementById("danger-confirmation-canc
 let dangerConfirmationConfirm = document.getElementById("danger-confirmation-confirm");
 let dangerConfirmationClose = document.getElementById("danger-confirmation-close");
 
+let channelSettingsMenu = document.getElementById("channel-settings-menu");
+let channelSettingsMenuContainer = document.getElementById("channel-settings-menu-container");
+let channelSettingsTabs = document.getElementById("channel-settings-tabs");
+let channelSettingsUsersTab = document.getElementById("channel-settings-users-tab")
+let channelSettingsClose = document.getElementById("channel-settings-close");
+let channelSettingsAppearanceName = document.getElementById("channel-settings-appearance-name");
+let channelSettingsUsersContainer = document.getElementById("channel-settings-users-container");
+let channelSettingsUsersConfirm = document.getElementById("channel-settings-users-confirm");
+let channelSettingsRolesContainer = document.getElementById("channel-settings-roles-container");
+let channelSettingsRolesRoleTemplate = document.getElementById("channel-settings-roles-role-template");
+
+let editRoleMenu = document.getElementById("edit-role-menu");
+let editRoleTitle = document.getElementById("edit-role-title");
+let editRoleClose = document.getElementById("edit-role-close");
+let editRoleName = document.getElementById("edit-role-name");
+let editRoleColour = document.getElementById("edit-role-colour");
+let editRoleUsers = document.getElementById("edit-role-users");
+let editRoleConfirm = document.getElementById("edit-role-confirm");
+
 let portraitMedia = window.matchMedia("(orientation: portrait)");
 let browserDarkTheme = window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -155,7 +167,6 @@ let channelTypingUsers = [];
 let friends = [];
 let waitingForChannelMessages = false;
 let connectionAttempts = 0;
-let currentUserSettingsContent = userSettingsProfile;
 let uploadType;
 let connected = false;
 let typing = false;
@@ -173,6 +184,7 @@ let pendingAvatarUpload;
 let screenShareStream;
 let pendingReplyIndex;
 let recordingMessage;
+let editingRole;
 
 let messageScrollObserver;
 
@@ -199,7 +211,7 @@ api.setConnectHandler(() => {
     api.authenticate(userID, atob(sessionCookie));
 });
 api.setAuthHandler((info) => {
-    info.userID = userID;
+    info.id = userID;
 
     users.updateUserData(info);
 
@@ -309,29 +321,42 @@ api.setChannelInfoHandler((info) => {
     manageUsersElement.querySelector("#user-list-manage-users").addEventListener("click", manageChannelUsers);
     userListContainer.appendChild(manageUsersElement);
     let currentChannel = info;
-    while (currentChannel.users.type === packets.ChannelUsersType.PARENT) {
-        let channel = channels[currentChannel.users.type];
+    while (currentChannel.parent) {
+        let channel = channels[currentChannel.parent];
         if (!channel) {
             break;
         }
         currentChannel = channel;
     }
-    userListManageUsersUsers.replaceChildren();
-    if (currentChannel.users.type === packets.ChannelUsersType.USER_LIST) {
-        for (let user of currentChannel.users.users) {
+    channelSettingsUsersContainer.replaceChildren();
+    channelSettingsRolesContainer.replaceChildren();
+    editRoleUsers.replaceChildren();
+    if (!currentChannel.parent) {
+        users.updateRoles(currentChannel.roles);
+        for (let user of currentChannel.users) {
             users.updateUserData(user);
             let userElement = userListUserTemplate.content.cloneNode(true);
-            userElement.firstElementChild.dataset.userId = base64.encodeURL(user.userID);
+            userElement.firstElementChild.dataset.userId = base64.encodeURL(user.id);
             users.initElement(userElement.firstElementChild);
             userListContainer.appendChild(userElement);
             addManageChannelUser(user, false);
         }
         for (let user of friends) {
-            if (currentChannel.users.users.map(user => user.userID).includes(user.id)) {
+            if (currentChannel.users.map(user => user.id).includes(user.id)) {
                 continue;
             }
             addManageChannelUser(user, true);
         }
+        for (let role of currentChannel.roles) {
+            let roleElement = channelSettingsRolesRoleTemplate.content.cloneNode(true);
+            roleElement.firstElementChild.textContent = role.name;
+            roleElement.firstElementChild.style.color = colours.rgbToHex(role.colour);
+            roleElement.firstElementChild.dataset.id = base64.encodeURL(role.id);
+            channelSettingsRolesContainer.append(roleElement);
+        }
+    }
+    else {
+        users.updateRoles([]);
     }
     if (info.type === packets.ChannelType.TEXT) {
         api.markMessagesAsRead(currentChannelID, info.messageInfo.count);
@@ -375,7 +400,7 @@ api.setChannelMessagesHandler((messageInfo) => {
                 messageContent.style.display = "flex";
                 if (messageElement.previousElementSibling) {
                     let index = parseInt(messageContainer.previousElementSibling.dataset.index);
-                    if (messages[index]?.userID === userID) {
+                    if (messages[index]?.sender === userID) {
                         editingMessage = index;
                         api.requestChannelMessages(currentChannelID, index);
                     }
@@ -398,7 +423,7 @@ api.setChannelMessagesHandler((messageInfo) => {
     }
     for (let i = 0; i < messageInfo.messages.length; i++) {
         messages[messageInfo.firstMessage + i] = messageInfo.messages[i];
-        insertMessage(messageInfo.firstMessage + i, messageInfo.messages[i].userID, emojis.toEmojis(messageInfo.messages[i].content), messageInfo.messages[i].timestamp, messageInfo.messages[i].replyIndex);
+        insertMessage(messageInfo.firstMessage + i, messageInfo.messages[i].sender, emojis.toEmojis(messageInfo.messages[i].content), messageInfo.messages[i].timestamp, messageInfo.messages[i].replyIndex);
     }
     if (waitingForChannelMessages) {
         messageContainer.scrollTop = messageContainer.scrollHeight;
@@ -472,12 +497,12 @@ api.setUserTypingChangeHandler((info) => {
         return;
     }
     if (info.typing) {
-        if (!channelTypingUsers.includes(info.userID)) {
-            channelTypingUsers.push(info.userID);
+        if (!channelTypingUsers.includes(info.id)) {
+            channelTypingUsers.push(info.id);
         }
     }
     else {
-        channelTypingUsers.splice(channelTypingUsers.indexOf(info.userID), 1);
+        channelTypingUsers.splice(channelTypingUsers.indexOf(info.id), 1);
     }
     if (channelTypingUsers.length === 0) {
         typingIndicator.textContent = "";
@@ -870,7 +895,7 @@ function insertMessage(index, fromID, content, timestamp, replyIndex) {
         if (replyIndex) {
             let replyElement = document.importNode(messageReplyTemplate.content, true);
             replyElement.querySelector(".message-reply-preview").textContent = messages[replyIndex]?.content;
-            replyElement.firstElementChild.dataset.userId = base64.encodeURL(messages[replyIndex]?.userID);
+            replyElement.firstElementChild.dataset.userId = base64.encodeURL(messages[replyIndex]?.sender);
             users.initElement(replyElement.firstElementChild);
             if (previousIndex !== undefined) {
                 messageContainer.insertBefore(replyElement, messageContainer.children[previousIndex + 1]);
@@ -966,6 +991,57 @@ function documentClickHandler(event) {
         filePreview.innerHTML = event.target.outerHTML;
         filePreview.showModal();
     }
+
+    if (event.target.matches(".settings-tab")) {
+        let tabContainer = event.target.parentElement;
+        let index = [...tabContainer.children].indexOf(event.target);
+        let settingsContainer = tabContainer.parentElement;
+        let containers = settingsContainer.querySelectorAll(".settings-content");
+        for (let container of containers) {
+            container.style.display = "none";
+        }
+        containers[index].style.display = "flex";
+    }
+
+    if (event.target.matches(".channel-settings-roles-role")) {
+        editRoleUsers.replaceChildren();
+        if (event.target.matches("#channel-settings-roles-new-role")) {
+            editingRole = undefined;
+            editRoleTitle.textContent = "Create Role";
+            for (let user of channels[currentChannelID].users) {
+                let userElement = addChannelFriendTemplate.content.cloneNode(true);
+                let manageButton = userElement.querySelector(".add-channel-friend-button");
+                manageButton.textContent = "Add";
+                manageButton.addEventListener("click", (e) => {
+                    e.target.parentElement.dataset.set = "true";
+                    e.target.textContent = e.target.textContent === "Add" ? "Remove" : "Add";
+                });
+                userElement.firstElementChild.dataset.userId = base64.encodeURL(user.id);
+                users.initElement(userElement.firstElementChild);
+                editRoleUsers.appendChild(userElement);
+            }
+            editRoleMenu.showModal();
+        }
+        else {
+            editingRole = base64.decodeURL(event.target.dataset.id);
+            editRoleTitle.textContent = "Edit Role";
+            editRoleName.value = event.target.textContent;
+            editRoleColour.value = event.target.style.color;
+            for (let user of channels[currentChannelID].users) {
+                let userElement = addChannelFriendTemplate.content.cloneNode(true);
+                let manageButton = userElement.querySelector(".add-channel-friend-button");
+                manageButton.textContent = user.role === editingRole ? "Remove" : "Add";
+                manageButton.addEventListener("click", (e) => {
+                    e.target.parentElement.dataset.set = "true";
+                    e.target.textContent = e.target.textContent === "Add" ? "Remove" : "Add";
+                });
+                userElement.firstElementChild.dataset.userId = base64.encodeURL(user.id);
+                users.initElement(userElement.firstElementChild);
+                editRoleUsers.appendChild(userElement);
+            }
+            editRoleMenu.showModal();
+        }
+    }
 }
 
 function searchEmojiList() {
@@ -1012,12 +1088,6 @@ function openUserSettingsMenu() {
     userSettingsMenu.showModal();
 }
 
-function openUserSettingsTab(tab) {
-    currentUserSettingsContent.style.display = "none";
-    currentUserSettingsContent = tab;
-    currentUserSettingsContent.style.display = "flex";
-}
-
 function closeUserSettingsMenu() {
     userSettingsMenu.close();
 }
@@ -1053,22 +1123,27 @@ function changeShapeFromSettings() {
 }
 
 function manageChannelUsers() {
-    userListManageUsersMenu.showModal();
+    let index = [...channelSettingsTabs.children].indexOf(channelSettingsUsersTab);
+    let containers = channelSettingsMenuContainer.querySelectorAll(".settings-content");
+    for (let container of containers) {
+        container.style.display = "none";
+    }
+    containers[index].style.display = "flex";
+    channelSettingsMenu.showModal();
 }
 
-function closeManageChannelUsersMenu() {
-    userListManageUsersMenu.close();
+function renameChannel() {
+    api.renameChannel(currentChannelID, channelSettingsAppearanceName.value);
 }
 
 function changeChannelUsers() {
     let userList = []
-    for (let user of userListManageUsersUsers.children) {
+    for (let user of channelSettingsUsersContainer.children) {
         if (user.querySelector(".add-channel-friend-button").textContent === "Remove") {
             userList.push(base64.decodeURL(user.dataset.userId));
         }
     }
     api.changeChannelUsers(currentChannelID, userList);
-    userListManageUsersMenu.close();
 }
 
 function logout() {
@@ -1109,8 +1184,8 @@ async function uploadAvatarFile(file) {
 
 function addChannel(channel) {
     let containerElement = channelList;
-    if (channel.users.type === packets.ChannelUsersType.PARENT) {
-        containerElement = channelList.querySelector(`[data-id="${base64.encodeURL(channel.users.parent)}"]`).parentElement;
+    if (channel.parent) {
+        containerElement = channelList.querySelector(`[data-id="${base64.encodeURL(channel.parent)}"]`).parentElement;
     }
     let alreadyExists = channelList.querySelector(`[data-id="${base64.encodeURL(channel.id)}"]`) !== null;
     if (channel.type !== packets.ChannelType.CATEGORY) {
@@ -1143,8 +1218,8 @@ function addChannel(channel) {
             channelSummary.dataset.type = channel.type;
             containerElement.appendChild(channelElement);
         }
-        for (let subchannel of channel.categoryInfo.subchannels) {
-            addChannel(subchannel);
+        for (let child of channel.categoryInfo.children) {
+            addChannel(child);
         }
     }
 }
@@ -1475,7 +1550,7 @@ function closeNotificationRequest() {
 function replyToMessageByIndex(index) {
     replyMessage = index;
     messageCurrentReplyPreview.textContent = messages[replyMessage].content;
-    messageCurrentReply.dataset.userId = base64.encodeURL(messages[replyMessage].userID);
+    messageCurrentReply.dataset.userId = base64.encodeURL(messages[replyMessage].sender);
     users.initElement(messageCurrentReply);
     messageCurrentReply.style.display = "flex";
 }
@@ -1492,9 +1567,9 @@ function addManageChannelUser(user, add) {
     manageButton.addEventListener("click", (e) => {
         e.target.textContent = e.target.textContent === "Add" ? "Remove" : "Add";
     });
-    manageElement.firstElementChild.dataset.userId = base64.encodeURL(user.userID);
+    manageElement.firstElementChild.dataset.userId = base64.encodeURL(user.id);
     users.initElement(manageElement.firstElementChild);
-    userListManageUsersUsers.appendChild(manageElement);
+    channelSettingsUsersContainer.appendChild(manageElement);
 }
 
 async function toggleScreenSharing() {
@@ -1619,6 +1694,46 @@ function insertEmojiFromList(event) {
     }
 }
 
+function openChannelSettingsMenu() {
+    channelSettingsMenu.showModal();
+}
+
+function closeChannelSettingsMenu() {
+    channelSettingsMenu.close();
+}
+
+function closeCreateRoleMenu() {
+    editRoleMenu.close();
+}
+
+function editOrCreateRole() {
+    if (!currentChannelID || editRoleName.value.length === 0) {
+        return;
+    }
+    if (editingRole) {
+        api.editRole(currentChannelID, {
+            id: editingRole,
+            name: editRoleName.value,
+            colour: colours.hexToRGB(editRoleColour.value)
+        });
+        for (let user of editRoleUsers.children) {
+            if (user.dataset.set === "true") {
+                if (user.querySelector(".add-channel-friend-button").textContent === "Add") {
+                    api.setUserRole(currentChannelID, base64.decodeURL(user.dataset.userId), undefined);
+                }
+                else {
+                    api.setUserRole(currentChannelID, base64.decodeURL(user.dataset.userId), editingRole);
+                }
+            }
+        }
+        editingRole = undefined;
+    }
+    else {
+        api.createRole(currentChannelID, editRoleName.value, colours.hexToRGB(editRoleColour.value));
+    }
+    editRoleMenu.close();
+}
+
 messageInput.addEventListener("keydown", (event) => {
     if (event.shiftKey) {
         return;
@@ -1629,7 +1744,7 @@ messageInput.addEventListener("keydown", (event) => {
     }
     if (event.key === "ArrowUp") {
         let index = parseInt(messageContainer.lastElementChild.dataset.index);
-        if (messages[index]?.userID === userID) {
+        if (messages[index]?.sender === userID) {
             editingMessage = index;
             api.requestChannelMessages(currentChannelID, index);
         }
@@ -1666,6 +1781,7 @@ addChannelAdd.addEventListener("click", addChannelFromMenu);
 
 openFriendsListButton.addEventListener("click", openFriendsList);
 
+channelSettingsButton.addEventListener("click", openChannelSettingsMenu);
 channelUserListButton.addEventListener("click", toggleUserList);
 
 document.addEventListener("click", documentClickHandler);
@@ -1692,21 +1808,13 @@ emojiListCategories.addEventListener("click", jumpToEmojiCategory);
 emojiListList.addEventListener("click", insertEmojiFromList);
 
 userSettingsButton.addEventListener("click", openUserSettingsMenu);
-userSettingsProfileTab.addEventListener("click", () => openUserSettingsTab(userSettingsProfile));
 userSettingsProfileChangeAvatar.addEventListener("click", openChangeAvatarDialog);
 userSettingsProfileUsername.addEventListener("change", changeUsernameFromSettings);
 userSettingsProfileLogout.addEventListener("click", logout);
-userSettingsSessionsTab.addEventListener("click", () => {
-    openUserSettingsTab(userSettingsSessions);
-    api.requestSessions();
-});
-userSettingsAppearanceTab.addEventListener("click", () => openUserSettingsTab(userSettingsAppearance));
+userSettingsSessionsTab.addEventListener("click", () => api.requestSessions());
 userSettingsAppearanceTheme.addEventListener("change", changeThemeFromSettings);
 userSettingsAppearanceShape.addEventListener("change", changeShapeFromSettings);
 userSettingsClose.addEventListener("click", closeUserSettingsMenu);
-
-userListManageUsersClose.addEventListener("click", closeManageChannelUsersMenu);
-userListManageUsersConfirm.addEventListener("click", changeChannelUsers);
 
 backButton.addEventListener("click", back);
 
@@ -1731,6 +1839,13 @@ friendContextRemove.addEventListener("click", removeFriend);
 
 dangerConfirmationCancel.addEventListener("click", closeConfirmDialog);
 dangerConfirmationClose.addEventListener("click", closeConfirmDialog);
+
+channelSettingsClose.addEventListener("click", closeChannelSettingsMenu);
+channelSettingsAppearanceName.addEventListener("change", renameChannel);
+channelSettingsUsersConfirm.addEventListener("click", changeChannelUsers);
+
+editRoleClose.addEventListener("click", closeCreateRoleMenu);
+editRoleConfirm.addEventListener("click", editOrCreateRole);
 
 window.addEventListener("drop", (event) => event.preventDefault());
 window.addEventListener("dragover", (event) => event.preventDefault());

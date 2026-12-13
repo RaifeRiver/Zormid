@@ -5,6 +5,7 @@ export const USER_ID_LENGTH = 12;
 export const CHANNEL_ID_LENGTH = 20;
 export const FILE_ID_LENGTH = 20;
 export const SESSION_ID_LENGTH = 16;
+export const ROLE_ID_LENGTH = 8;
 
 export const UserStatus = Object.freeze({
     OFFLINE: 0,
@@ -15,11 +16,6 @@ export const ChannelType = Object.freeze({
     TEXT: 0,
     VOICE: 1,
     CATEGORY: 2
-});
-
-export const ChannelUsersType = Object.freeze({
-    USER_LIST: 0,
-    PARENT: 1
 });
 
 export const UploadStatus = Object.freeze({
@@ -124,32 +120,45 @@ export class PacketReader {
         let id = this.readChannelIDString();
         let type = this.readChannelType();
         let name = this.readString();
-        return {id, type, name};
+        let parent = this.readOptional(this.readChannelIDString);
+        return {id, type, name, parent};
     }
 
-    readChannelUsersType() {
-        let type = this.readUint32();
-        if (type > 1) {
-            throw new TypeError("Invalid channel users type");
-        }
-        return type;
+    readChannelUser() {
+        let id = this.readUserIDString();
+        let role = this.readOptional(this.readRoleIDString);
+        return {id, role};
     }
 
-    readChannelUsers() {
-        let type = this.readChannelUsersType();
-        if (type === ChannelUsersType.USER_LIST) {
-            let users = this.readArray(this.readUser);
-            return {type, users};
+    readRoleIDString() {
+        return this.readIDString(ROLE_ID_LENGTH);
+    }
+
+    readColour() {
+        let red = this.readUint8();
+        let green = this.readUint8();
+        let blue = this.readUint8();
+        return [red, green, blue];
+    }
+
+    readRole() {
+        let id = this.readRoleIDString();
+        let name = this.readString();
+        let colour = this.readColour();
+        return {id, name, colour};
+    }
+
+    readExtendedChannelBase() {
+        let channel = this.readChannel();
+        if (!channel.parent) {
+            channel.users = this.readArray(this.readChannelUser);
+            channel.roles = this.readArray(this.readRole);
         }
-        else if (type === ChannelUsersType.PARENT) {
-            let parent = this.readChannelIDString();
-            return {type, parent};
-        }
+        return channel;
     }
 
     readExtendedChannel() {
-        let channel = this.readChannel();
-        channel.users = this.readChannelUsers();
+        let channel = this.readExtendedChannelBase();
         if (channel.type === ChannelType.TEXT) {
             channel.messageInfo = {};
             channel.messageInfo.count = this.readUint32();
@@ -161,7 +170,7 @@ export class PacketReader {
         }
         else if (channel.type === ChannelType.CATEGORY) {
             channel.categoryInfo = {};
-            channel.categoryInfo.subchannels = this.readArray(this.readExtendedChannel);
+            channel.categoryInfo.chilren = this.readArray(this.readExtendedChannel);
         }
         return channel;
     }
@@ -271,11 +280,35 @@ export class PacketWriter {
         }
     }
 
+    writeOptional(value, writer) {
+        this.writeBool(value);
+        if (value) {
+            writer.call(this, value);
+        }
+    }
+
     writeBuffer(buffer) {
         let array = new Uint8Array(buffer);
         this.#checkBufferSize(array.length);
         this.#array.set(array, this.#index);
         this.#index += array.length;
+    }
+
+    writeColour(value) {
+        this.#checkBufferSize(3);
+        this.writeUint8(value[0]);
+        this.writeUint8(value[1]);
+        this.writeUint8(value[2]);
+    }
+
+    writeRoleIDString(id) {
+        this.writeIDString(id, ROLE_ID_LENGTH);
+    }
+
+    writeRole(value) {
+        this.writeRoleIDString(value.id);
+        this.writeString(value.name);
+        this.writeColour(value.colour);
     }
 
     get buffer() {

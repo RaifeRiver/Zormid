@@ -527,3 +527,37 @@ export function removeFriend(userID) {
     packet.writeUserIDString(userID);
     websocket.send(packet.buffer);
 }
+
+export function createRole(channelID, name, colour) {
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x19);
+    packet.writeChannelIDString(channelID);
+    packet.writeString(name);
+    packet.writeColour(colour);
+    websocket.send(packet.buffer);
+}
+
+export function editRole(channelID, role) {
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x1A);
+    packet.writeChannelIDString(channelID);
+    packet.writeRole(role);
+    websocket.send(packet.buffer);
+}
+
+export function setUserRole(channelID, userID, roleID) {
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x1B);
+    packet.writeChannelIDString(channelID);
+    packet.writeUserIDString(userID);
+    packet.writeOptional(roleID, packet.writeRoleIDString);
+    websocket.send(packet.buffer);
+}
+
+export function renameChannel(channelID, name) {
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x1C);
+    packet.writeChannelIDString(channelID);
+    packet.writeString(name);
+    websocket.send(packet.buffer);
+}

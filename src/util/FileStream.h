@@ -18,6 +18,8 @@ namespace zormid::util {
 
 		uint32_t read(void* buffer, uint32_t size);
 
+		void operator>>(uint8_t& value);
+
 		void operator>>(uint32_t& value);
 
 		void operator>>(int64_t& value);
@@ -26,9 +28,13 @@ namespace zormid::util {
 
 		void operator>>(std::string& value);
 
+		void operator>>(Colour& value);
+
 		user::manager::UserID readUserID();
 
 		chat::ChannelID readChannelID();
+
+		chat::RoleID readRoleID();
 
 		~IFileStream();
 
@@ -46,6 +52,8 @@ namespace zormid::util {
 
 		void write(const void* buffer, uint32_t size);
 
+		void operator<<(uint8_t value);
+
 		void operator<<(uint32_t value);
 
 		void operator<<(int64_t value);
@@ -57,6 +65,10 @@ namespace zormid::util {
 		void operator<<(const user::manager::UserID& value);
 
 		void operator<<(const chat::ChannelID& value);
+
+		void operator<<(const chat::RoleID& value);
+
+		void operator<<(Colour value);
 
 		[[nodiscard]] uint32_t getPosition() const {
 			return mPosition;

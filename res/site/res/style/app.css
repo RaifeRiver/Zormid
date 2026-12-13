@@ -325,6 +325,7 @@ p {
     box-sizing: border-box;
     overflow-x: hidden;
     flex-shrink: 0;
+    padding-left: 3px;
 }
 
 .add-channel-friend-name {
@@ -337,9 +338,10 @@ p {
     background-color: var(--theme-secondary-background-color);
     color: var(--theme-text-color);
     font-family: var(--theme-font-family), sans-serif;
-    border: none;
-    border-left: var(--theme-border-color) 2px solid;
+    border: none !important;
+    border-left: var(--theme-border-color) 2px solid !important;
     margin-left: auto;
+    border-radius: 0 !important;
 }
 
 .add-channel-friend-button:hover {
@@ -361,7 +363,7 @@ p {
     background-color: var(--theme-background-color);
 }
 
-#add-channel-name {
+.popup-menu input {
     background-color: var(--theme-secondary-background-color);
     color: var(--theme-text-color);
     font-family: var(--theme-font-family), sans-serif;
@@ -372,7 +374,7 @@ p {
     border-radius: var(--shape-radius);
 }
 
-#add-channel-name:focus {
+.popup-menu input:focus {
     outline: none;
 }
 
@@ -431,7 +433,7 @@ p {
     display: none;
     margin-left: auto;
     padding-right: 1vw;
-    gap: 1vw;
+    gap: 0.5vw;
 }
 
 .channel-settings-button {
@@ -583,7 +585,7 @@ p {
     background-color: var(--theme-background-color);
 }
 
-#user-settings-container {
+.settings-container {
     margin-top: 1vh;
     display: flex;
     flex-direction: row;
@@ -591,14 +593,14 @@ p {
     gap: 1vw;
 }
 
-#user-settings-tabs {
+.settings-tabs {
     display: flex;
     flex-direction: column;
     padding: 0.5vh 0.5vw;
     background-color: var(--theme-background-color);
 }
 
-.user-settings-tab {
+.settings-tab {
     color: var(--theme-text-color);
     font-family: var(--theme-font-family), sans-serif;
     background-color: var(--theme-background-color);
@@ -611,7 +613,7 @@ p {
     margin-bottom: 0.2vh;
 }
 
-.user-settings-tab:hover {
+.settings-tab:hover {
     background-color: var(--theme-secondary-background-color);
 }
 
@@ -622,7 +624,7 @@ label {
     margin-top: 0.5vh;
 }
 
-.user-settings-content input {
+.settings-content input {
     color: var(--theme-text-color);
     background-color: var(--theme-secondary-background-color);
     border: var(--theme-border-color) 2px solid;
@@ -630,11 +632,11 @@ label {
     border-radius: var(--shape-radius);
 }
 
-.user-settings-content input:focus {
+.settings-content input:focus {
     outline: none;
 }
 
-.user-settings-content {
+.settings-content {
     display: flex;
     flex-direction: column;
     gap: 0.5vh;
@@ -648,12 +650,13 @@ select {
     border-radius: var(--shape-radius);
 }
 
-.user-settings-content button {
+.settings-content button {
     color: var(--theme-text-color);
     background-color: var(--theme-secondary-background-color);
     border: var(--theme-border-color) 2px solid;
     font-family: var(--theme-font-family), sans-serif;
     border-radius: var(--shape-radius);
+    width: 10vw;
 }
 
 #add-friend-copy-error {
@@ -675,13 +678,12 @@ select {
     background-color: var(--theme-background-color);
 }
 
-#user-list-manage-users-users {
+#channel-settings-users-container {
     display: flex;
     flex-direction: column;
     gap: 0.5vh;
-    height: 20vh;
     overflow-y: auto;
-    width: inherit;
+    width: 30vw;
     flex-shrink: 0;
 }
 
@@ -1339,6 +1341,30 @@ button {
 
 #emoji-list-categories button:hover {
     background-color: var(--theme-border-color);
+}
+
+.channel-settings-roles-role {
+    border-radius: 0 !important;
+    width: 30vw !important;
+    background-color: var(--theme-secondary-background-color);
+}
+
+.channel-settings-roles-role:hover {
+    background-color: var(--theme-background-color);
+}
+
+#edit-role-menu {
+    width: 30vw;
+}
+
+#edit-role-users {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5vh;
+    overflow-y: auto;
+    width: 28vw;
+    flex-shrink: 0;
+    margin-bottom: 1vh;
 }
 
 @media (orientation: portrait) {

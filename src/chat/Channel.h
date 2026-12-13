@@ -3,12 +3,14 @@
 #include <memory>
 #include <vector>
 
+#include "Role.h"
 #include "user/UserManager.h"
+#include "util/Colour.h"
 
 namespace zormid::chat {
 	const std::string CHANNELS_DIR = "../data/channels/";
 	constexpr std::string CHANNEL_FILE_HEADER = "ZORMCHAN";
-	constexpr uint32_t CHANNEL_FILE_VERSION = 4;
+	constexpr uint32_t CHANNEL_FILE_VERSION = 5;
 
 	struct ChannelID {
 		ChannelID();
@@ -31,6 +33,11 @@ namespace zormid::chat {
 		CATEGORY = 2
 	};
 
+	struct ChannelUser {
+		user::manager::UserID id;
+		std::optional<RoleID> role;
+	};
+
 	class Channel {
 	public:
 		void create();
@@ -49,11 +56,13 @@ namespace zormid::chat {
 
 		void setName(const std::string& name);
 
-		void addUser(const user::manager::UserID& id);
+		void addUser(const ChannelUser& user);
 
 		void removeUser(const user::manager::UserID& id);
 
-		[[nodiscard]] const std::vector<user::manager::UserID>& getUsers() const {
+		void setUserRole(const user::manager::UserID& user, std::optional<RoleID> role);
+
+		[[nodiscard]] const std::vector<ChannelUser>& getUsers() const {
 			return mUsers;
 		}
 
@@ -66,6 +75,18 @@ namespace zormid::chat {
 		}
 
 		void setParent(const std::optional<ChannelID>& parent);
+
+		[[nodiscard]] bool isRoot() const {
+			return !mParent.has_value();
+		}
+
+		[[nodiscard]] const std::vector<Role>& getRoles() const {
+			return mRoles;
+		}
+
+		const Role& createRole(const std::string& name, util::Colour colour);
+
+		void editRole(const Role& role);
 
 		void save();
 
@@ -89,10 +110,13 @@ namespace zormid::chat {
 		ChannelID mID;
 		ChannelType mType;
 		std::string mName;
-		std::vector<user::manager::UserID> mUsers;
+		std::vector<ChannelUser> mUsers;
+		std::vector<Role> mRoles;
 		std::optional<ChannelID> mParent;
 
 		void createNewSave();
+
+		void writeUserFile();
 	};
 
 	std::unique_ptr<Channel> loadChannel(ChannelID id);
