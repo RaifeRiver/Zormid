@@ -42,9 +42,6 @@ namespace zormid::net {
 		if (fd == -1) {
 			return nullptr;
 		}
-		if (!mHTTPS && fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK) == -1) {
-			return nullptr;
-		}
 		bool https = false;
 		if (mHTTPS) {
 			uint8_t firstByte;
@@ -52,6 +49,9 @@ namespace zormid::net {
 			if (firstByte == 0x16) {
 				https = true;
 			}
+		}
+		if (!https && fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK) == -1) {
+			return nullptr;
 		}
 		return std::make_unique<Socket>(fd, https);
 	}
