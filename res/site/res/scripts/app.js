@@ -1732,7 +1732,13 @@ function editOrCreateRole() {
         editingRole = undefined;
     }
     else {
-        api.createRole(currentChannelID, editRoleName.value, colours.hexToRGB(editRoleColour.value));
+        let users = [];
+        for (let user of editRoleUsers.children) {
+            if (user.querySelector(".add-channel-friend-button").textContent === "Remove") {
+                users.push(base64.decodeURL(user.dataset.userId));
+            }
+        }
+        api.createRole(currentChannelID, editRoleName.value, colours.hexToRGB(editRoleColour.value), users);
     }
     editRoleMenu.close();
 }

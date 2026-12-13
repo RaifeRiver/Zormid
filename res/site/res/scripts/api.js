@@ -528,12 +528,13 @@ export function removeFriend(userID) {
     websocket.send(packet.buffer);
 }
 
-export function createRole(channelID, name, colour) {
+export function createRole(channelID, name, colour, users) {
     let packet = new packets.PacketWriter();
     packet.writeUint32(0x19);
     packet.writeChannelIDString(channelID);
     packet.writeString(name);
     packet.writeColour(colour);
+    packet.writeArray(users, packet.writeUserIDString);
     websocket.send(packet.buffer);
 }
 

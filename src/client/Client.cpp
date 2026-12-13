@@ -1040,8 +1040,14 @@ namespace zormid::client {
 		while (!channel->isRoot()) {
 			channel = chat::loadChannel(*channel->getParent());
 		}
-		channel->createRole(name, colour);
-		for (const auto& [userID, role] : channel->getUsers()) {
+		const chat::Role& role = channel->createRole(name, colour);
+		uint32_t userCount;
+		payload >> userCount;
+		for (uint32_t i = 0; i < userCount; i++) {
+			user::manager::UserID userID = payload.readUserID();
+			channel->setUserRole(userID, role.id);
+		}
+		for (const auto& [userID, roleID] : channel->getUsers()) {
 			user::User& user = user::manager::loadUser(userID);
 			if (user.getActiveClients() == 0) {
 				user::manager::unloadUser(userID);
