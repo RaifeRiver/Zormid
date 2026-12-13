@@ -152,6 +152,7 @@ let editRoleClose = document.getElementById("edit-role-close");
 let editRoleName = document.getElementById("edit-role-name");
 let editRoleColour = document.getElementById("edit-role-colour");
 let editRoleUsers = document.getElementById("edit-role-users");
+let editRoleDelete = document.getElementById("edit-role-delete");
 let editRoleConfirm = document.getElementById("edit-role-confirm");
 
 let portraitMedia = window.matchMedia("(orientation: portrait)");
@@ -1008,6 +1009,7 @@ function documentClickHandler(event) {
         if (event.target.matches("#channel-settings-roles-new-role")) {
             editingRole = undefined;
             editRoleTitle.textContent = "Create Role";
+            editRoleDelete.style.display = "none";
             for (let user of channels[currentChannelID].users) {
                 let userElement = addChannelFriendTemplate.content.cloneNode(true);
                 let manageButton = userElement.querySelector(".add-channel-friend-button");
@@ -1025,6 +1027,7 @@ function documentClickHandler(event) {
         else {
             editingRole = base64.decodeURL(event.target.dataset.id);
             editRoleTitle.textContent = "Edit Role";
+            editRoleDelete.style.display = "inline-block";
             editRoleName.value = event.target.textContent;
             editRoleColour.value = event.target.style.color;
             for (let user of channels[currentChannelID].users) {
@@ -1734,6 +1737,11 @@ function editOrCreateRole() {
     editRoleMenu.close();
 }
 
+function deleteRole() {
+    editRoleMenu.close();
+    openConfirmDialog("Are you sure you want to delete a role?", "This action cannot be undone.", () => api.deleteRole(currentChannelID, editingRole));
+}
+
 messageInput.addEventListener("keydown", (event) => {
     if (event.shiftKey) {
         return;
@@ -1845,6 +1853,7 @@ channelSettingsAppearanceName.addEventListener("change", renameChannel);
 channelSettingsUsersConfirm.addEventListener("click", changeChannelUsers);
 
 editRoleClose.addEventListener("click", closeCreateRoleMenu);
+editRoleDelete.addEventListener("click", deleteRole);
 editRoleConfirm.addEventListener("click", editOrCreateRole);
 
 window.addEventListener("drop", (event) => event.preventDefault());

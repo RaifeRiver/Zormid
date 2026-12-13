@@ -299,6 +299,9 @@ namespace zormid::client {
 			case 0x1C:
 				processRenameChannelPacket(payload);
 				break;
+			case 0x1D:
+				processDeleteRolePacket(payload);
+				break;
 			default:
 				std::cout << "Unknown packet ID: " << id << std::endl;
 				break;
@@ -1110,6 +1113,25 @@ namespace zormid::client {
 		payload >> name;
 		const std::unique_ptr<chat::Channel> channel = chat::loadChannel(channelID);
 		channel->setName(name);
+		for (const auto& [id, role] : channel->getUsers()) {
+			user::User& user = user::manager::loadUser(id);
+			if (user.getActiveClients() == 0) {
+				user::manager::unloadUser(id);
+				continue;
+			}
+			net::http::PayloadWriter response;
+			response << 0x5u;
+			sendExtendedChannel(response, channel.get());
+			user.pushPayload(response.buildAllocatedPayload());
+			user::manager::unloadUser(id);
+		}
+	}
+
+	void Client::processDeleteRolePacket(net::http::PayloadReader& payload) const {
+		const chat::ChannelID channelID = payload.readChannelID();
+		const chat::RoleID roleID = payload.readRoleID();
+		const std::unique_ptr<chat::Channel> channel = chat::loadChannel(channelID);
+		channel->deleteRole(roleID);
 		for (const auto& [id, role] : channel->getUsers()) {
 			user::User& user = user::manager::loadUser(id);
 			if (user.getActiveClients() == 0) {

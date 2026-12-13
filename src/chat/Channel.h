@@ -88,6 +88,8 @@ namespace zormid::chat {
 
 		void editRole(const Role& role);
 
+		void deleteRole(const RoleID& roleID);
+
 		void save();
 
 		void deleteChannel();
@@ -117,6 +119,8 @@ namespace zormid::chat {
 		void createNewSave();
 
 		void writeUserFile();
+
+		void writeRoleFile();
 	};
 
 	std::unique_ptr<Channel> loadChannel(ChannelID id);

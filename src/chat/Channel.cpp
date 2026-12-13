@@ -110,14 +110,20 @@ namespace zormid::chat {
 			return r.id == role.id;
 		});
 		*roleIt = role;
-		const std::string hash = util::base16::encode(static_cast<const char*>(mID), 20);
-		util::OFileStream roleFileStream(CHANNELS_DIR + hash.substr(0, 2) + "/" + hash.substr(2) + ".roles.dat");
-		roleFileStream << static_cast<uint32_t>(mRoles.size());
-		for (const auto& [id, name, colour]: mRoles) {
-			roleFileStream << id;
-			roleFileStream << name;
-			roleFileStream << colour;
+		writeRoleFile();
+	}
+
+	void Channel::deleteRole(const RoleID& roleID) {
+		erase_if(mRoles, [&](const Role& r) {
+			return r.id == roleID;
+		});
+		for (auto& [id, role] : mUsers) {
+			if (role == roleID) {
+				role = {};
+			}
 		}
+		writeUserFile();
+		writeRoleFile();
 	}
 
 	void Channel::save() {
@@ -277,6 +283,17 @@ namespace zormid::chat {
 			if (roleID) {
 				userFileStream << *roleID;
 			}
+		}
+	}
+
+	void Channel::writeRoleFile() {
+		const std::string hash = util::base16::encode(static_cast<const char*>(mID), 20);
+		util::OFileStream roleFileStream(CHANNELS_DIR + hash.substr(0, 2) + "/" + hash.substr(2) + ".roles.dat");
+		roleFileStream << static_cast<uint32_t>(mRoles.size());
+		for (const auto& [id, name, colour]: mRoles) {
+			roleFileStream << id;
+			roleFileStream << name;
+			roleFileStream << colour;
 		}
 	}
 

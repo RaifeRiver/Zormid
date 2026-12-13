@@ -561,3 +561,11 @@ export function renameChannel(channelID, name) {
     packet.writeString(name);
     websocket.send(packet.buffer);
 }
+
+export function deleteRole(channelID, roleID) {
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x1D);
+    packet.writeChannelIDString(channelID);
+    packet.writeRoleIDString(roleID);
+    websocket.send(packet.buffer);
+}
