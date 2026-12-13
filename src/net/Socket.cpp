@@ -64,11 +64,7 @@ namespace zormid::net {
 				}
 			}
 			else {
-				size_t writeSize = size - sent;
-				if (writeSize > 16384) {
-					writeSize = 16384;
-				}
-				s = SSL_write(mSSL, static_cast<const char*>(data) + sent, static_cast<int>(writeSize));
+				s = SSL_write(mSSL, static_cast<const char*>(data) + sent, static_cast<int>(size - sent));
 				if (s < 0) {
 					if (const int error = SSL_get_error(mSSL, static_cast<int>(s)); error == SSL_ERROR_SYSCALL || error == SSL_ERROR_SSL || error == SSL_ERROR_ZERO_RETURN) {
 						close();
