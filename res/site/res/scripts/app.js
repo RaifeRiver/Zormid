@@ -124,6 +124,7 @@ let filePreview = document.getElementById("file-preview");
 
 let channelContextMenu = document.getElementById("channel-context-menu");
 let channelContextLeave = document.getElementById("channel-context-leave");
+let channelContextDelete = document.getElementById("channel-context-delete");
 
 let friendContextMenu = document.getElementById("friend-context-menu");
 let friendContextRemove = document.getElementById("friend-context-remove");
@@ -1748,6 +1749,11 @@ function deleteRole() {
     openConfirmDialog("Are you sure you want to delete a role?", "This action cannot be undone.", () => api.deleteRole(currentChannelID, editingRole));
 }
 
+function deleteChannel() {
+    channelContextMenu.close();
+    openConfirmDialog("Are you sure you want to delete a channel?", "This action cannot be undone.", () => api.deleteChannel(base64.decodeURL(channelContextMenu.dataset.id)));
+}
+
 messageInput.addEventListener("keydown", (event) => {
     if (event.shiftKey) {
         return;
@@ -1848,6 +1854,7 @@ notificationDeny.addEventListener("click", denyNotifications);
 notificationRequestClose.addEventListener("click", closeNotificationRequest);
 
 channelContextLeave.addEventListener("click", leaveChannel);
+channelContextDelete.addEventListener("click", deleteChannel);
 
 friendContextRemove.addEventListener("click", removeFriend);
 

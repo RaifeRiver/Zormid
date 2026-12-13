@@ -570,3 +570,10 @@ export function deleteRole(channelID, roleID) {
     packet.writeRoleIDString(roleID);
     websocket.send(packet.buffer);
 }
+
+export function deleteChannel(channelID) {
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x1E);
+    packet.writeChannelIDString(channelID);
+    websocket.send(packet.buffer);
+}

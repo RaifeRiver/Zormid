@@ -85,3 +85,4 @@
 | `0x1B` | channel_id: `channel_id`<br>user_id: `user_id`<br>role_id: `role_id?`                         | Sets or clears a user's channel role                                       |
 | `0x1C` | channel_id: `channel_id`<br>name: `string`                                                    | Renames the channel                                                        |
 | `0x1D` | channel_id: `channel_id`<br>role_id: `role_id`                                                | Deletes a channel role                                                     |
+| `0x1E` | channel_id: `channel_id`                                                                      | Deletes a channel                                                          |

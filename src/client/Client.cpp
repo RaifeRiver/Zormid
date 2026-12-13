@@ -302,6 +302,9 @@ namespace zormid::client {
 			case 0x1D:
 				processDeleteRolePacket(payload);
 				break;
+			case 0x1E:
+				processDeleteChannelPacket(payload);
+				break;
 			default:
 				std::cout << "Unknown packet ID: " << id << std::endl;
 				break;
@@ -1149,6 +1152,44 @@ namespace zormid::client {
 			sendExtendedChannel(response, channel.get());
 			user.pushPayload(response.buildAllocatedPayload());
 			user::manager::unloadUser(id);
+		}
+	}
+
+	void Client::processDeleteChannelPacket(net::http::PayloadReader& payload) {
+		const chat::ChannelID channelID = payload.readChannelID();
+		const std::unique_ptr<chat::Channel> channel = chat::loadChannel(channelID);
+		std::unique_ptr<chat::Channel> rootChannel;
+		while ((rootChannel ? rootChannel : channel)->getParent()) {
+			rootChannel = chat::loadChannel(*(rootChannel ? rootChannel : channel)->getParent());
+		}
+		std::vector<user::User*> users;
+		for (const auto& [id, role] : (rootChannel ? rootChannel : channel)->getUsers()) {
+			users.push_back(&user::manager::loadUser(id));
+		}
+		std::function<void(chat::Channel*)> deleteChannel = [&](chat::Channel* c) {
+			if (c->getType() == chat::ChannelType::CATEGORY) {
+				for (const chat::ChannelID& childID: dynamic_cast<chat::CategoryChannel*>(c)->getChildren()) {
+					std::unique_ptr<chat::Channel> child = chat::loadChannel(childID);
+					deleteChannel(child.get());
+				}
+			}
+			for (user::User* user : users) {
+				std::vector<user::UserChannel>& channels = user->getChannels();
+				std::erase_if(channels, [&](const user::UserChannel& userChannel) {
+					return userChannel.id == channelID;
+				});
+				if (user->getActiveClients() > 0) {
+					net::http::PayloadWriter response;
+					response << 0xBu;
+					response << c->getID();
+					user->pushPayload(response.buildAllocatedPayload());
+				}
+			}
+			c->deleteChannel();
+		};
+		deleteChannel(channel.get());
+		for (const user::User* user : users) {
+			user::manager::unloadUser(user->getID());
 		}
 	}
 }
