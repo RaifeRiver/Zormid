@@ -331,299 +331,199 @@ export function connect() {
 }
 
 export function authenticate(userID, sessionID) {
-    let buffer = new ArrayBuffer(20 + packets.USER_ID_LENGTH);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0x0, true);
-    for (let i = 0; i < packets.USER_ID_LENGTH; i++) {
-        view.setUint8(i + 4, userID.charCodeAt(i));
-    }
-    for (let i = 0; i < 16; i++) {
-        view.setUint8(i + 4 + packets.USER_ID_LENGTH, sessionID.charCodeAt(i));
-    }
-    websocket.send(buffer);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x0);
+    packet.writeUserIDString(userID);
+    packet.writeSessionIDString(sessionID);
+    websocket.send(packet.buffer);
 }
 
 export function requestFriendList() {
-    let buffer = new ArrayBuffer(4);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0x1, true);
-    websocket.send(buffer);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x1);
+    websocket.send(packet.buffer);
 }
 
 export function requestUsername(id) {
-    let buffer = new ArrayBuffer(4 + packets.USER_ID_LENGTH);
-    let view = new DataView(buffer);
-    let rawID = atob(id);
-    view.setUint32(0, 0x2, true);
-    for (let i = 0; i < packets.USER_ID_LENGTH; i++) {
-        view.setUint8(i + 4, rawID.charCodeAt(i));
-    }
-    websocket.send(buffer);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x2);
+    packet.writeUserIDString(id);
+    websocket.send(packet.buffer);
 }
 
 export function acceptFriendRequest(userID) {
-    let buffer = new ArrayBuffer(4 + packets.USER_ID_LENGTH);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0x3, true);
-    for (let i = 0; i < packets.USER_ID_LENGTH; i++) {
-        view.setUint8(i + 4, userID.charCodeAt(i));
-    }
-    websocket.send(buffer);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x3);
+    packet.writeUserIDString(userID);
+    websocket.send(packet);
 }
 
 export function requestChannelList() {
-    let buffer = new ArrayBuffer(4);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0x4, true);
-    websocket.send(buffer);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x4);
+    websocket.send(packet.buffer);
 }
 
 export function sendMessage(message, channelID, replyIndex) {
-    let bytes = encoder.encode(message);
-    let buffer = new ArrayBuffer(bytes.length + 29 + (replyIndex ? 4: 0));
-    let view = new DataView(buffer);
-    view.setUint32(0, 0x5, true);
-    for (let i = 0; i < 20; i++) {
-        view.setUint8(i + 4, channelID.charCodeAt(i));
-    }
-    view.setUint32(24, bytes.length, true);
-    for (let i = 0; i < bytes.length; i++) {
-        view.setUint8(i + 28, bytes[i]);
-    }
-    view.setUint8(28 + bytes.length, replyIndex ? 1 : 0);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x5);
+    packet.writeChannelIDString(channelID);
+    packet.writeString(message);
+    packet.writeBool(replyIndex);
     if (replyIndex) {
-        view.setUint32(29 + bytes.length, replyIndex, true);
+        packet.writeUint32(replyIndex);
     }
-    websocket.send(buffer);
+    websocket.send(packet.buffer);
 }
 
 export function requestChannelInfo(channelID) {
-    let buffer = new ArrayBuffer(24);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0x6, true);
-    for (let i = 0; i < 20; i++) {
-        view.setUint8(i + 4, channelID.charCodeAt(i));
-    }
-    websocket.send(buffer);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x6);
+    packet.writeChannelIDString(channelID);
+    websocket.send(packet.buffer);
 }
 
 export function requestChannelMessages(channelID, firstMessage) {
-    let buffer = new ArrayBuffer(28);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0x8, true);
-    for (let i = 0; i < 20; i++) {
-        view.setUint8(i + 4, channelID.charCodeAt(i));
-    }
-    view.setUint32(24, firstMessage, true);
-    websocket.send(buffer);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x8);
+    packet.writeChannelIDString(channelID);
+    packet.writeUint32(firstMessage);
+    websocket.send(packet.buffer);
 }
 
 export function createChannel(type, name, users, parent) {
-    let bytes = encoder.encode(name);
-    let buffer = new ArrayBuffer(17 + bytes.length + users.length * packets.USER_ID_LENGTH + (parent ? 20 : 0));
-    let view = new DataView(buffer);
-    view.setUint32(0, 0x7, true);
-    view.setUint32(4, type, true);
-    view.setUint32(8, bytes.length, true);
-    for (let i = 0; i < bytes.length; i++) {
-        view.setUint8(i + 12, bytes[i]);
-    }
-    view.setUint32(12 + bytes.length, users.length, true);
-    for (let i = 0; i < users.length; i++) {
-        for (let j = 0; j < packets.USER_ID_LENGTH; j++) {
-            view.setUint8(i * packets.USER_ID_LENGTH + j + 16 + bytes.length, users[i].charCodeAt(j));
-        }
-    }
-    view.setUint8(users.length * packets.USER_ID_LENGTH + 16 + bytes.length, parent ? 1 : 0);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x7);
+    packet.writeUint32(type);
+    packet.writeString(name);
+    packet.writeArray(users, packet.writeUserIDString);
+    packet.writeBool(parent);
     if (parent) {
-        for (let i = 0; i < 20; i++) {
-            view.setUint8(i + users.length * packets.USER_ID_LENGTH + 17 + bytes.length, parent.charCodeAt(i));
-        }
+        packet.writeChannelIDString(parent);
     }
-    websocket.send(buffer);
+    websocket.send(packet.buffer);
 }
 
 export function changeUsername(name) {
-    let bytes = encoder.encode(name);
-    let buffer = new ArrayBuffer(8 + bytes.length);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0x9, true);
-    view.setUint32(4, bytes.length, true);
-    for (let i = 0; i < bytes.length; i++) {
-        view.setUint8(i + 8, bytes[i]);
-    }
-    websocket.send(buffer);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x9);
+    packet.writeString(name);
+    websocket.send(packet.buffer);
 }
 
-export function changeChannelUsers(channel, users) {
-    let buffer = new ArrayBuffer(28 + users.length * packets.USER_ID_LENGTH);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0xA, true);
-    for (let i = 0; i < 20; i++) {
-        view.setUint8(i + 4, channel.charCodeAt(i));
-    }
-    view.setUint32(24, users.length, true);
-    for (let i = 0; i < users.length; i++) {
-        for (let j = 0; j < packets.USER_ID_LENGTH; j++) {
-            view.setUint8(i * packets.USER_ID_LENGTH + j + 28, users[i].charCodeAt(j));
-        }
-    }
-    websocket.send(buffer);
+export function changeChannelUsers(channelID, users) {
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0xA);
+    packet.writeChannelIDString(channelID);
+    packet.writeArray(users, packet.writeUserIDString);
+    websocket.send(packet.buffer);
 }
 
 export async function uploadFile(file) {
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0xB);
     let fileBuffer = await file.arrayBuffer();
     let hashBuffer = await crypto.subtle.digest("SHA-1", fileBuffer);
-    let hash = new Uint8Array(hashBuffer);
-    let buffer = new ArrayBuffer(28);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0xB, true);
+    packet.writeBuffer(hashBuffer);
+    packet.writeUint32(file.size);
+    websocket.send(packet.buffer);
+    let hashArray = new Uint8Array(hashBuffer);
     let rawID = "";
     for (let i = 0; i < 20; i++) {
-        rawID += String.fromCharCode(hash[i]);
-        view.setUint8(i + 4, hash[i]);
+        rawID += String.fromCharCode(hashArray[i]);
     }
-    view.setUint32(24, file.size, true);
     let id = base64.encodeURL(rawID);
     pendingUploads[rawID] = file;
-    websocket.send(buffer);
     return id;
 }
 
 export function requestSessions() {
-    let buffer = new ArrayBuffer(4);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0xD, true);
-    websocket.send(buffer);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0xD);
+    websocket.send(packet.buffer);
 }
 
 export function logoutSession(session) {
-    let buffer = new ArrayBuffer(8 + session.length);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0xE, true);
-    view.setUint32(4, session.length, true);
-    for (let i = 0; i < session.length; i++) {
-        view.setUint8(i + 8, session.charCodeAt(i));
-    }
-    websocket.send(buffer);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0xE);
+    packet.writeString(session);
+    websocket.send(packet.buffer);
 }
 
 export function setAvatar(url) {
-    let buffer = new ArrayBuffer(8 + url.length);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0xF, true);
-    view.setUint32(4, url.length, true);
-    for (let i = 0; i < url.length; i++) {
-        view.setUint8(i + 8, url.charCodeAt(i));
-    }
-    websocket.send(buffer);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0xF);
+    packet.writeString(url);
+    websocket.send(packet.buffer);
 }
 
 export function setTyping(typing, channelID) {
-    let buffer = new ArrayBuffer(25);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0x10, true);
-    view.setUint8(4, typing ? 1 : 0);
-    for (let i = 0; i < 20; i++) {
-        view.setUint8(i + 5, channelID.charCodeAt(i));
-    }
-    websocket.send(buffer);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x10);
+    packet.writeBool(typing);
+    packet.writeChannelIDString(channelID);
+    websocket.send(packet.buffer);
 }
 
 export function joinCall(channelID) {
-    let buffer = new ArrayBuffer(24);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0x11, true);
-    for (let i = 0; i < 20; i++) {
-        view.setUint8(i + 4, channelID.charCodeAt(i));
-    }
-    websocket.send(buffer);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x11);
+    packet.writeChannelIDString(channelID);
+    websocket.send(packet.buffer);
 }
 
 export function sendCallOffer(userID, offer, response) {
-    let buffer = new ArrayBuffer(9 + packets.USER_ID_LENGTH + offer.sdp.length);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0x12, true);
-    for (let i = 0; i < packets.USER_ID_LENGTH; i++) {
-        view.setUint8(i + 4, userID.charCodeAt(i));
-    }
-    view.setUint8(4 + packets.USER_ID_LENGTH, response ? 1 : 0);
-    view.setUint32(5 + packets.USER_ID_LENGTH, offer.sdp.length, true);
-    for (let i = 0; i < offer.sdp.length; i++) {
-        view.setUint8(i + 9 + packets.USER_ID_LENGTH, offer.sdp.charCodeAt(i));
-    }
-    websocket.send(buffer);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x12);
+    packet.writeUserIDString(userID);
+    packet.writeBool(response);
+    packet.writeString(offer.sdp);
+    websocket.send(packet.buffer);
 }
 
 export function sendCallCandidate(userID, candidate) {
-    let buffer = new ArrayBuffer(20 + packets.USER_ID_LENGTH + candidate.candidate.length + candidate.sdpMid.length);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0x13, true);
-    for (let i = 0; i < packets.USER_ID_LENGTH; i++) {
-        view.setUint8(i + 4, userID.charCodeAt(i));
-    }
-    view.setUint32(4 + packets.USER_ID_LENGTH, candidate.candidate.length, true);
-    for (let i = 0; i < candidate.candidate.length; i++) {
-        view.setUint8(i + 8 + packets.USER_ID_LENGTH, candidate.candidate.charCodeAt(i));
-    }
-    view.setUint32(8 + packets.USER_ID_LENGTH + candidate.candidate.length, candidate.sdpMid.length, true);
-    for (let i = 0; i < candidate.sdpMid.length; i++) {
-        view.setUint8(i + 12 + packets.USER_ID_LENGTH + candidate.candidate.length, candidate.sdpMid.charCodeAt(i));
-    }
-    view.setUint32(12 + packets.USER_ID_LENGTH + candidate.candidate.length + candidate.sdpMid.length, candidate.sdpMLineIndex, true);
-    websocket.send(buffer);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x13);
+    packet.writeUserIDString(userID);
+    packet.writeString(candidate.candidate);
+    packet.writeString(candidate.sdpMid);
+    packet.writeUint32(candidate.sdpMLineIndex);
+    websocket.send(packet.buffer);
 }
 
 export function leaveCall() {
-    let buffer = new ArrayBuffer(4);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0x14, true);
-    websocket.send(buffer);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x14);
+    websocket.send(packet.buffer);
 }
 
 export function markMessagesAsRead(channelID, messageIndex) {
-    let buffer = new ArrayBuffer(28);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0x15, true);
-    for (let i = 0; i < 20; i++) {
-        view.setUint8(i + 4, channelID.charCodeAt(i));
-    }
-    view.setUint32(24, messageIndex, true);
-    websocket.send(buffer);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x15);
+    packet.writeChannelIDString(channelID);
+    packet.writeUint32(messageIndex);
+    websocket.send(packet.buffer);
 }
 
 export function editMessage(channelID, index, content) {
-    let bytes = encoder.encode(content);
-    let buffer = new ArrayBuffer(bytes.length + 32);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0x16, true);
-    for (let i = 0; i < 20; i++) {
-        view.setUint8(i + 4, channelID.charCodeAt(i));
-    }
-    view.setUint32(24, index, true);
-    view.setUint32(28, bytes.length, true);
-    for (let i = 0; i < bytes.length; i++) {
-        view.setUint8(i + 32, bytes[i]);
-    }
-    websocket.send(buffer);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x16);
+    packet.writeChannelIDString(channelID);
+    packet.writeUint32(index);
+    packet.writeString(content);
+    websocket.send(packet.buffer);
 }
 
 export function leaveChannel(channelID) {
-    let buffer = new ArrayBuffer(24);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0x17, true);
-    for (let i = 0; i < 20; i++) {
-        view.setUint8(i + 4, channelID.charCodeAt(i));
-    }
-    websocket.send(buffer);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x17);
+    packet.writeChannelIDString(channelID);
+    websocket.send(packet.buffer);
 }
 
 export function removeFriend(userID) {
-    let buffer = new ArrayBuffer(4 + packets.USER_ID_LENGTH);
-    let view = new DataView(buffer);
-    view.setUint32(0, 0x18, true);
-    for (let i = 0; i < packets.USER_ID_LENGTH; i++) {
-        view.setUint8(i + 4, userID.charCodeAt(i));
-    }
-    websocket.send(buffer);
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x18);
+    packet.writeUserIDString(userID);
+    websocket.send(packet.buffer);
 }

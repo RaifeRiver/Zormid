@@ -279,11 +279,11 @@ api.setChannelListRequestHandler((list) => {
     }
 });
 api.setMessageHandler((channelID, index, message) => {
-    if (channelID !== currentChannelID && message.userID !== userID) {
+    if (channelID !== currentChannelID && message.sender !== userID) {
         return;
     }
     messages[message.index] = message;
-    insertMessage(index, message.userID, emojis.toEmojis(message.content), message.timestamp, message.replyIndex);
+    insertMessage(index, message.sender, emojis.toEmojis(message.content), message.timestamp, message.replyIndex);
 });
 api.setChannelInfoHandler((info) => {
     if (info.id !== currentChannelID) {
@@ -682,7 +682,7 @@ function openAcceptFriendMenu(id) {
     }
     openingAcceptFriendMenu = true;
     acceptFriendUserID = id;
-    api.requestUsername(btoa(id));
+    api.requestUsername(id);
 }
 
 function closeAcceptFriendMenu() {

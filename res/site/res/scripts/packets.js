@@ -1,8 +1,10 @@
 let textDecoder = new TextDecoder();
+let textEncoder = new TextEncoder();
 
 export const USER_ID_LENGTH = 12;
 export const CHANNEL_ID_LENGTH = 20;
 export const FILE_ID_LENGTH = 20;
+export const SESSION_ID_LENGTH = 16;
 
 export const UserStatus = Object.freeze({
     OFFLINE: 0,
@@ -187,5 +189,96 @@ export class PacketReader {
             throw new TypeError("Invalid upload status");
         }
         return status;
+    }
+}
+
+export class PacketWriter {
+    #buffer;
+    #view;
+    #array;
+    #index = 0;
+
+    constructor() {
+        this.#buffer = new ArrayBuffer(0, {maxByteLength: 1024 * 1024});
+        this.#view = new DataView(this.#buffer);
+        this.#array = new Uint8Array(this.#buffer);
+    }
+
+    #checkBufferSize(required) {
+        let requiredIndex = this.#index + required;
+        if (requiredIndex < this.#buffer.maxByteLength) {
+            this.#buffer.resize(requiredIndex);
+            return;
+        }
+        let newMaxByteLength = this.#buffer.maxByteLength * 2;
+        while (newMaxByteLength < required) {
+            newMaxByteLength *= 2;
+        }
+        let newBuffer = new ArrayBuffer(requiredIndex, {maxByteLength: newMaxByteLength});
+        let newArray = new Uint8Array(newBuffer);
+        newArray.set(this.#array.subarray(0, this.#index));
+        this.#buffer = newBuffer;
+        this.#view = new DataView(this.#buffer);
+        this.#array = newArray;
+    }
+
+    writeUint8(value) {
+        this.#checkBufferSize(1);
+        this.#view.setUint8(this.#index++, value);
+    }
+
+    writeUint32(value) {
+        this.#checkBufferSize(4);
+        this.#view.setUint32(this.#index, value, true);
+        this.#index += 4;
+    }
+
+    writeBool(value) {
+        this.writeUint8(value ? 1 : 0);
+    }
+
+    writeIDString(id, length) {
+        this.#checkBufferSize(length);
+        for (let i = 0; i < length; i++) {
+            this.writeUint8(id.charCodeAt(i));
+        }
+    }
+
+    writeUserIDString(id) {
+        this.writeIDString(id, USER_ID_LENGTH);
+    }
+
+    writeSessionIDString(id) {
+        this.writeIDString(id, SESSION_ID_LENGTH);
+    }
+
+    writeChannelIDString(id) {
+        this.writeIDString(id, CHANNEL_ID_LENGTH);
+    }
+
+    writeString(string) {
+        let encoded = textEncoder.encode(string);
+        this.writeUint32(encoded.length);
+        this.#checkBufferSize(encoded.length);
+        this.#array.set(encoded, this.#index);
+        this.#index += encoded.length;
+    }
+
+    writeArray(array, writer) {
+        this.writeUint32(array.length);
+        for (let value of array) {
+            writer.call(this, value);
+        }
+    }
+
+    writeBuffer(buffer) {
+        let array = new Uint8Array(buffer);
+        this.#checkBufferSize(array.length);
+        this.#array.set(array, this.#index);
+        this.#index += array.length;
+    }
+
+    get buffer() {
+        return this.#buffer.slice();
     }
 }
