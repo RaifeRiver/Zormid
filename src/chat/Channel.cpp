@@ -65,11 +65,29 @@ namespace zormid::chat {
 		writeUserFile();
 	}
 
-	void Channel::setUserRole(const user::manager::UserID& userID, const std::optional<RoleID> role) {
+	void Channel::setUserRoles(const user::manager::UserID& userID, const std::vector<RoleID>& role) {
 		std::ranges::find_if(mUsers, [&](const ChannelUser& user) {
 			return user.id == userID;
-		})->role = role;
+		})->roles = role;
 		writeUserFile();
+	}
+
+	void Channel::addUserRole(const user::manager::UserID& userID, const RoleID roleID) {
+		if (const auto userRolesIt = std::ranges::find_if(mUsers, [&](const ChannelUser& channelUser) {
+			return channelUser.id == userID;
+		}); userRolesIt != mUsers.end() && std::ranges::find_if(userRolesIt->roles, [&](const RoleID& id) {
+			return id == roleID;
+		}) == userRolesIt->roles.end()) {
+			userRolesIt->roles.push_back(roleID);
+		}
+	}
+
+	void Channel::removeUserRole(const user::manager::UserID& userID, RoleID roleID) {
+		std::erase_if(std::ranges::find_if(mUsers, [&](const ChannelUser& channelUser) {
+			return channelUser.id == userID;
+		})->roles, [&](const RoleID& id) {
+			return roleID == id;
+		});
 	}
 
 	void Channel::setParent(const std::optional<ChannelID>& parent) {
@@ -114,13 +132,13 @@ namespace zormid::chat {
 	}
 
 	void Channel::deleteRole(const RoleID& roleID) {
-		erase_if(mRoles, [&](const Role& r) {
+		std::erase_if(mRoles, [&](const Role& r) {
 			return r.id == roleID;
 		});
-		for (auto& [id, role] : mUsers) {
-			if (role == roleID) {
-				role = {};
-			}
+		for (auto& [id, roles] : mUsers) {
+			std::erase_if(roles, [&](const RoleID& r) {
+				return r == roleID;
+			});
 		}
 		writeUserFile();
 		writeRoleFile();
@@ -203,15 +221,23 @@ namespace zormid::chat {
 			for (uint32_t i = 0; i < userCount; i++) {
 				char userIDChars[user::manager::USER_ID_SIZE];
 				userFileStream.read(userIDChars, user::manager::USER_ID_SIZE);
-				std::optional<RoleID> roleID = {};
-				if (version > 4) {
+				std::vector<RoleID> roles;
+				if (version > 5) {
+					uint32_t roleCount;
+					userFileStream >> roleCount;
+					roles.reserve(roleCount);
+					for (uint32_t j = 0; j < roleCount; j++) {
+						roles.push_back(userFileStream.readRoleID());
+					}
+				}
+				else if (version > 4) {
 					bool hasRole;
 					userFileStream >> hasRole;
 					if (hasRole) {
-						roleID = {userFileStream.readRoleID()};
+						roles.push_back(userFileStream.readRoleID());
 					}
 				}
-				mUsers.emplace_back(user::manager::UserID(userIDChars), roleID);
+				mUsers.emplace_back(user::manager::UserID(userIDChars), roles);
 			}
 		}
 		if (version < 5) {
@@ -235,6 +261,9 @@ namespace zormid::chat {
 				roleFileStream >> colour;
 				mRoles.emplace_back(RoleID(idChars), name, colour);
 			}
+		}
+		if (version < 6) {
+			writeUserFile();
 		}
 		if (version < CHANNEL_FILE_VERSION) {
 			util::OFileStream outFileStream(file + ".dat", true);
@@ -277,11 +306,11 @@ namespace zormid::chat {
 		const std::string hash = util::base16::encode(static_cast<const char*>(mID), 20);
 		util::OFileStream userFileStream(CHANNELS_DIR + hash.substr(0, 2) + "/" + hash.substr(2) + ".users.dat");
 		userFileStream << static_cast<uint32_t>(mUsers.size());
-		for (auto& [id, roleID]: mUsers) {
+		for (auto& [id, roles]: mUsers) {
 			userFileStream << id;
-			userFileStream << roleID.has_value();
-			if (roleID) {
-				userFileStream << *roleID;
+			userFileStream << static_cast<uint32_t>(roles.size());
+			for (const RoleID& roleID: roles) {
+				userFileStream << roleID;
 			}
 		}
 	}

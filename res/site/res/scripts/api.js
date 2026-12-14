@@ -546,12 +546,12 @@ export function editRole(channelID, role) {
     websocket.send(packet.buffer);
 }
 
-export function setUserRole(channelID, userID, roleID) {
+export function setUserRoles(channelID, userID, roles) {
     let packet = new packets.PacketWriter();
     packet.writeUint32(0x1B);
     packet.writeChannelIDString(channelID);
     packet.writeUserIDString(userID);
-    packet.writeOptional(roleID, packet.writeRoleIDString);
+    packet.writeArray(roles, packet.writeRoleIDString);
     websocket.send(packet.buffer);
 }
 

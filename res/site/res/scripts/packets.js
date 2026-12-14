@@ -126,8 +126,8 @@ export class PacketReader {
 
     readChannelUser() {
         let id = this.readUserIDString();
-        let role = this.readOptional(this.readRoleIDString);
-        return {id, role};
+        let roles = this.readArray(this.readRoleIDString);
+        return {id, roles};
     }
 
     readRoleIDString() {

@@ -10,7 +10,7 @@
 namespace zormid::chat {
 	const std::string CHANNELS_DIR = "../data/channels/";
 	constexpr std::string CHANNEL_FILE_HEADER = "ZORMCHAN";
-	constexpr uint32_t CHANNEL_FILE_VERSION = 5;
+	constexpr uint32_t CHANNEL_FILE_VERSION = 6;
 
 	struct ChannelID {
 		ChannelID();
@@ -35,7 +35,7 @@ namespace zormid::chat {
 
 	struct ChannelUser {
 		user::manager::UserID id;
-		std::optional<RoleID> role;
+		std::vector<RoleID> roles;
 	};
 
 	class Channel {
@@ -60,7 +60,11 @@ namespace zormid::chat {
 
 		void removeUser(const user::manager::UserID& id);
 
-		void setUserRole(const user::manager::UserID& user, std::optional<RoleID> role);
+		void setUserRoles(const user::manager::UserID& user, const std::vector<RoleID>& role);
+
+		void addUserRole(const user::manager::UserID& userID, RoleID roleID);
+
+		void removeUserRole(const user::manager::UserID& userID, RoleID roleID);
 
 		[[nodiscard]] const std::vector<ChannelUser>& getUsers() const {
 			return mUsers;

@@ -21,9 +21,9 @@
 | `extended_channel[base_channel.channel.type=1]` | base_channel: `extended_channel_base`<br>active_users: `user_id[]`                                         |
 | `extended_channel[base_channel.channel.type=2]` | base_channel: `extended_channel_base`<br>children: `extended_channel[]`                                    |
 | `x?`                                            | Optional, `bool`, if true followed by value of type `x`                                                    |
-| `channel_user`                                  | id: `user_id`<br>role: `role_id?`                                                                          |
+| `channel_user`                                  | id: `user_id`<br>roles: `role_id[]`                                                                        |
 | `role_id`                                       | 8 byte role ID                                                                                             |
-| `role`                                          | id: `role_id`<br>name: `string`<br>colour: `colour`                                                                            |
+| `role`                                          | id: `role_id`<br>name: `string`<br>colour: `colour`                                                        |
 | `colour`                                        | red: `uint8`<br>green: `uint8`<br>blue: `uint8`                                                            |
 
 # Server To Client
@@ -82,7 +82,7 @@
 | `0x18` | user_id: `user_id`                                                                            | Removes a friend                                                           |
 | `0x19` | channel_id: `channel_id`<br>name: `string`<br>colour: `colour`<br>users: `user_id[]`          | Creates a user role for a channel                                          |
 | `0x1A` | channel_id: `channel_id`<br>role: `role`                                                      | Edits a user role                                                          |
-| `0x1B` | channel_id: `channel_id`<br>user_id: `user_id`<br>role_id: `role_id?`                         | Sets or clears a user's channel role                                       |
+| `0x1B` | channel_id: `channel_id`<br>user_id: `user_id`<br>roles: `role_id[]`                          | Sets a user's channel roles                                                |
 | `0x1C` | channel_id: `channel_id`<br>name: `string`                                                    | Renames the channel                                                        |
 | `0x1D` | channel_id: `channel_id`<br>role_id: `role_id`                                                | Deletes a channel role                                                     |
 | `0x1E` | channel_id: `channel_id`                                                                      | Deletes a channel                                                          |

@@ -1034,7 +1034,7 @@ function documentClickHandler(event) {
             for (let user of channels[currentChannelID].users) {
                 let userElement = addChannelFriendTemplate.content.cloneNode(true);
                 let manageButton = userElement.querySelector(".add-channel-friend-button");
-                manageButton.textContent = user.role === editingRole ? "Remove" : "Add";
+                manageButton.textContent = user.roles.includes(editingRole) ? "Remove" : "Add";
                 manageButton.addEventListener("click", (e) => {
                     e.target.parentElement.dataset.set = "true";
                     e.target.textContent = e.target.textContent === "Add" ? "Remove" : "Add";
@@ -1722,12 +1722,20 @@ function editOrCreateRole() {
         });
         for (let user of editRoleUsers.children) {
             if (user.dataset.set === "true") {
+                let decodedID = base64.decodeURL(user.dataset.userId);
+                let roles = users.getUserData(decodedID).roles;
+                let roleIndex = roles.indexOf(editingRole);
                 if (user.querySelector(".add-channel-friend-button").textContent === "Add") {
-                    api.setUserRole(currentChannelID, base64.decodeURL(user.dataset.userId), undefined);
+                    if (roleIndex !== -1) {
+                        roles.splice(roleIndex, 1);
+                    }
                 }
                 else {
-                    api.setUserRole(currentChannelID, base64.decodeURL(user.dataset.userId), editingRole);
+                    if (roleIndex === -1) {
+                        roles.push(editingRole);
+                    }
                 }
+                api.setUserRoles(currentChannelID, decodedID, roles);
             }
         }
         editingRole = undefined;

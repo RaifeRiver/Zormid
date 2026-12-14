@@ -141,11 +141,11 @@ namespace zormid::client {
 			payload << false;
 			const std::vector<chat::ChannelUser>& users = channel->getUsers();
 			payload << static_cast<uint32_t>(users.size());
-			for (const auto& [id, role] : users) {
+			for (const auto& [id, roles] : users) {
 				payload << id;
-				payload << role.has_value();
-				if (role) {
-					payload << *role;
+				payload << static_cast<uint32_t>(roles.size());
+				for (const chat::RoleID& roleID : roles) {
+					payload << roleID;
 				}
 			}
 			const std::vector<chat::Role>& roles = channel->getRoles();
@@ -294,7 +294,7 @@ namespace zormid::client {
 				processEditRolePacket(payload);
 				break;
 			case 0x1B:
-				processSetUserRolePacket(payload);
+				processSetUserRolesPacket(payload);
 				break;
 			case 0x1C:
 				processRenameChannelPacket(payload);
@@ -792,7 +792,7 @@ namespace zormid::client {
 		payload >> userCount;
 		std::vector<chat::ChannelUser> oldUsers = channel->getUsers();
 		std::function<void(chat::Channel*, user::User&)> addUser = [this, &addUser](chat::Channel* c, user::User& user) {
-			c->addUser({.id = user.getID(), .role = {}});
+			c->addUser({.id = user.getID(), .roles = {}});
 			if (user.getActiveClients() != 0) {
 				net::http::PayloadWriter response;
 				response << 0xAu;
@@ -916,7 +916,7 @@ namespace zormid::client {
 			categoryChannel->getChildren().push_back(channelID);
 		}
 		for (const user::manager::UserID& userID : userIDs) {
-			channel->addUser({.id = userID, .role = {}});
+			channel->addUser({.id = userID, .roles = {}});
 			user::User& user = user::manager::loadUser(userID);
 			user.getChannels().push_back({.id = channelID});
 			if (user.getActiveClients() != 0) {
@@ -1048,7 +1048,7 @@ namespace zormid::client {
 		payload >> userCount;
 		for (uint32_t i = 0; i < userCount; i++) {
 			user::manager::UserID userID = payload.readUserID();
-			channel->setUserRole(userID, role.id);
+			channel->addUserRole(userID, role.id);
 		}
 		for (const auto& [userID, roleID] : channel->getUsers()) {
 			user::User& user = user::manager::loadUser(userID);
@@ -1090,18 +1090,17 @@ namespace zormid::client {
 		}
 	}
 
-	void Client::processSetUserRolePacket(net::http::PayloadReader& payload) const {
+	void Client::processSetUserRolesPacket(net::http::PayloadReader& payload) const {
 		const chat::ChannelID channelID = payload.readChannelID();
 		const std::unique_ptr<chat::Channel> channel = chat::loadChannel(channelID);
 		const user::manager::UserID userID = payload.readUserID();
-		bool hasRole;
-		payload >> hasRole;
-		if (hasRole) {
-			channel->setUserRole(userID, {payload.readRoleID()});
+		uint32_t roleCount;
+		payload >> roleCount;
+		std::vector<chat::RoleID> roles;
+		for (uint32_t i = 0; i < roleCount; i++) {
+			roles.push_back(payload.readRoleID());
 		}
-		else {
-			channel->setUserRole(userID, {});
-		}
+		channel->setUserRoles(userID, roles);
 		for (const auto& [id, role] : channel->getUsers()) {
 			user::User& user = user::manager::loadUser(id);
 			if (user.getActiveClients() == 0) {

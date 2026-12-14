@@ -15,7 +15,7 @@ const USER_FIELDS = {
         id: "status",
         type: "status"
     },
-    role: {
+    roles: {
         id: "role",
         type: "role"
     }
@@ -48,12 +48,19 @@ function processElement(element, user, field) {
                 child.style.backgroundColor = `var(--theme-${value === packets.UserStatus.ONLINE ? "online" : "offline"}-color)`;
             }
             else if (data.type === "role") {
-                let role = roles.find((r) => r.id === value);
-                if (role) {
-                    child.style.color = colours.rgbToHex(role.colour);
+                let userRoles = roles.filter((r) => value.includes(r.id));
+                if (userRoles.length === 1) {
+                    child.style.color = colours.rgbToHex(userRoles[0].colour);
+                }
+                else if (userRoles.length > 1) {
+                    let colour = "linear-gradient(to right, ";
+                    for (let r of userRoles) {
+                        colour += `${colours.rgbToHex(r.colour)}, `;
+                    }
+                    child.style.backgroundImage = colour.slice(0, -2) + ")";
                 }
                 else {
-                    delete child.style.color;
+                    delete child.style.backgroundImage;
                 }
             }
         }
