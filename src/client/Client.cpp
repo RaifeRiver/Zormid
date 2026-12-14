@@ -438,7 +438,11 @@ namespace zormid::client {
 			return;
 		}
 		const uint32_t index = textChannel->send({.content = message, .from = mUser->getUsername(), .fromID = mUser->getID(), .channelID = channelID, .timestamp = timestamp, .replyIndex = replyIndex});
-		for (const auto& [userID, role] : textChannel->getUsers()) {
+		std::unique_ptr<chat::Channel> rootChannel;
+		while ((rootChannel ? rootChannel : channel)->getParent()) {
+			rootChannel = chat::loadChannel(*(rootChannel ? rootChannel : channel)->getParent());
+		}
+		for (const auto& [userID, role] : (rootChannel ? rootChannel : channel)->getUsers()) {
 			user::User& user = user::manager::loadUser(userID);
 			if (std::vector<user::Subscription>& subscriptions = user.getSubscriptions(); !subscriptions.empty() && userID != mUser->getID()) {
 				net::http::PayloadWriter bodyWriter;
@@ -1095,7 +1099,10 @@ namespace zormid::client {
 
 	void Client::processSetUserRolesPacket(net::http::PayloadReader& payload) const {
 		const chat::ChannelID channelID = payload.readChannelID();
-		const std::unique_ptr<chat::Channel> channel = chat::loadChannel(channelID);
+		std::unique_ptr<chat::Channel> channel = chat::loadChannel(channelID);
+		while (!channel->isRoot()) {
+			channel = chat::loadChannel(*channel->getParent());
+		}
 		const user::manager::UserID userID = payload.readUserID();
 		uint32_t roleCount;
 		payload >> roleCount;
@@ -1124,7 +1131,11 @@ namespace zormid::client {
 		payload >> name;
 		const std::unique_ptr<chat::Channel> channel = chat::loadChannel(channelID);
 		channel->setName(name);
-		for (const auto& [id, role] : channel->getUsers()) {
+		std::unique_ptr<chat::Channel> rootChannel;
+		while ((rootChannel ? rootChannel : channel)->getParent()) {
+			rootChannel = chat::loadChannel(*(rootChannel ? rootChannel : channel)->getParent());
+		}
+		for (const auto& [id, role] : (rootChannel ? rootChannel : channel)->getUsers()) {
 			user::User& user = user::manager::loadUser(id);
 			if (user.getActiveClients() == 0) {
 				user::manager::unloadUser(id);

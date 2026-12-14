@@ -270,7 +270,6 @@ api.setChannelListRequestHandler((list) => {
     channelList.appendChild(addChannelElement);
     document.getElementById("add-channel").addEventListener("click", openAddChannelMenu);
     for (let channel of list) {
-        channels[channel.id] = channel;
         addChannel(channel);
     }
     sortChannels();
@@ -296,17 +295,38 @@ api.setChannelListRequestHandler((list) => {
     }
 });
 api.setMessageHandler((channelID, index, message) => {
-    if (channelID !== currentChannelID && message.sender !== userID) {
+    if (channelID !== currentChannelID) {
         return;
     }
     messages[message.index] = message;
     insertMessage(index, message.sender, emojis.toEmojis(message.content), message.timestamp, message.replyIndex);
 });
 api.setChannelInfoHandler((info) => {
+    channels[info.id] = info;
+    let currentChannel = info;
+    while (currentChannel.parent) {
+        let channel = channels[currentChannel.parent];
+        if (!channel) {
+            break;
+        }
+        currentChannel = channel;
+    }
+    let currentChannel2 = currentChannelID;
+    while (currentChannel2.parent) {
+        let channel = channels[currentChannel2.parent];
+        if (!channel) {
+            break;
+        }
+        currentChannel2 = channel;
+    }
+    if (currentChannel.id === currentChannel2.id) {
+        if (!currentChannel.parent) {
+            users.updateRoles(currentChannel.roles);
+        }
+    }
     if (info.id !== currentChannelID) {
         return;
     }
-    channels[info.id] = info;
     document.title = `Zormid - ${info.name}`;
     channelName.textContent = info.name;
     if (info.type === packets.ChannelType.VOICE) {
@@ -325,14 +345,6 @@ api.setChannelInfoHandler((info) => {
     let manageUsersElement = userListManageTemplate.content.cloneNode(true);
     manageUsersElement.querySelector("#user-list-manage-users").addEventListener("click", manageChannelUsers);
     userListContainer.appendChild(manageUsersElement);
-    let currentChannel = info;
-    while (currentChannel.parent) {
-        let channel = channels[currentChannel.parent];
-        if (!channel) {
-            break;
-        }
-        currentChannel = channel;
-    }
     channelSettingsUsersContainer.replaceChildren();
     channelSettingsRolesContainer.replaceChildren();
     editRoleUsers.replaceChildren();
@@ -484,7 +496,6 @@ api.setSessionsRequestHandler((sessions) => {
 api.setUserInfoHandler(users.updateUserData);
 
 api.setChannelAddHandler((channel) => {
-    channels[channel.channelID] = channel;
     addChannel(channel);
     sortChannels();
 });
@@ -1148,6 +1159,7 @@ async function uploadAvatarFile(file) {
 }
 
 function addChannel(channel) {
+    channels[channel.id] = channel;
     let containerElement = channelList;
     if (channel.parent) {
         containerElement = channelList.querySelector(`[data-id="${base64.encodeURL(channel.parent)}"]`).parentElement;
@@ -1675,8 +1687,9 @@ function editOrCreateRole() {
     if (!currentChannelID || editRoleName.value.length === 0) {
         return;
     }
+    let rootChannelID = getRootChannel(currentChannelID).id;
     if (editingRole) {
-        api.editRole(currentChannelID, {
+        api.editRole(rootChannelID, {
             id: editingRole,
             name: editRoleName.value,
             colour: colours.hexToRGB(editRoleColour.value)
@@ -1696,7 +1709,7 @@ function editOrCreateRole() {
                         roles.push(editingRole);
                     }
                 }
-                api.setUserRoles(currentChannelID, decodedID, roles);
+                api.setUserRoles(rootChannelID, decodedID, roles);
             }
         }
         editingRole = undefined;
@@ -1708,7 +1721,7 @@ function editOrCreateRole() {
                 users.push(base64.decodeURL(user.dataset.userId));
             }
         }
-        api.createRole(currentChannelID, editRoleName.value, colours.hexToRGB(editRoleColour.value), users);
+        api.createRole(rootChannelID, editRoleName.value, colours.hexToRGB(editRoleColour.value), users);
     }
     editRoleMenu.close();
 }
@@ -1743,7 +1756,7 @@ function stopDraggingRole(event) {
         editRoleDelete.style.display = "inline-block";
         editRoleName.value = event.target.textContent;
         editRoleColour.value = event.target.style.color;
-        for (let user of channels[currentChannelID].users) {
+        for (let user of getRootChannel(currentChannelID).users) {
             let userElement = addChannelFriendTemplate.content.cloneNode(true);
             let manageButton = userElement.querySelector(".add-channel-friend-button");
             manageButton.textContent = user.roles.includes(editingRole) ? "Remove" : "Add";
@@ -1787,6 +1800,14 @@ function stopDraggingRole(event) {
         roles.push(base64.decodeURL(child.dataset.id));
     }
     api.reorderChannelRoles(currentChannelID, roles);
+}
+
+function getRootChannel(channelID) {
+    let channel = channels[channelID];
+    while (channel.parent) {
+        channel = channels[channel.parent];
+    }
+    return channel;
 }
 
 messageInput.addEventListener("keydown", (event) => {
@@ -1904,7 +1925,7 @@ channelSettingsRolesNewRole.addEventListener("click", () => {
     editRoleTitle.textContent = "Create Role";
     editRoleDelete.style.display = "none";
     editRoleUsers.replaceChildren();
-    for (let user of channels[currentChannelID].users) {
+    for (let user of getRootChannel(currentChannelID).users) {
         let userElement = addChannelFriendTemplate.content.cloneNode(true);
         let manageButton = userElement.querySelector(".add-channel-friend-button");
         manageButton.textContent = "Add";

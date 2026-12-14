@@ -49,10 +49,7 @@ function processElement(element, user, field) {
             }
             else if (data.type === "role") {
                 let userRoles = roles.filter((r) => value.includes(r.id));
-                if (userRoles.length === 1) {
-                    child.style.color = colours.rgbToHex(userRoles[0].colour);
-                }
-                else if (userRoles.length > 1) {
+                if (userRoles.length > 0) {
                     let colour = "linear-gradient(to right, ";
                     for (let r of userRoles) {
                         colour += `${colours.rgbToHex(r.colour)}, `;
@@ -66,10 +63,10 @@ function processElement(element, user, field) {
         }
     }
     else {
-        if (field === "role") {
+        if (field === "roles") {
             let encodedID = base64.encodeURL(user.id);
             for (let child of element.querySelectorAll(`[data-user-id="${encodedID}"] .user-role`)) {
-                delete child.style.color;
+                delete child.style.backgroundImage;
             }
         }
     }
@@ -93,7 +90,7 @@ export function updateUserData(user) {
 export function updateRoles(r) {
     roles = r;
     for (let user of Object.values(users)) {
-        processElement(document, user, "role");
+        processElement(document, user, "roles");
     }
 }
 

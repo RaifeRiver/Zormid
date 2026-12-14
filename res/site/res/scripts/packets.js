@@ -170,7 +170,7 @@ export class PacketReader {
         }
         else if (channel.type === ChannelType.CATEGORY) {
             channel.categoryInfo = {};
-            channel.categoryInfo.chilren = this.readArray(this.readExtendedChannel);
+            channel.categoryInfo.children = this.readArray(this.readExtendedChannel);
         }
         return channel;
     }

@@ -66,10 +66,10 @@ namespace zormid::chat {
 		writeUserFile();
 	}
 
-	void Channel::setUserRoles(const user::manager::UserID& userID, const std::vector<RoleID>& role) {
+	void Channel::setUserRoles(const user::manager::UserID& userID, const std::vector<RoleID>& roles) {
 		std::ranges::find_if(mUsers, [&](const ChannelUser& user) {
 			return user.id == userID;
-		})->roles = role;
+		})->roles = roles;
 		writeUserFile();
 	}
 

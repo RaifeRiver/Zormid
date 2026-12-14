@@ -60,7 +60,7 @@ namespace zormid::chat {
 
 		void removeUser(const user::manager::UserID& id);
 
-		void setUserRoles(const user::manager::UserID& user, const std::vector<RoleID>& role);
+		void setUserRoles(const user::manager::UserID& user, const std::vector<RoleID>& roles);
 
 		void addUserRole(const user::manager::UserID& userID, RoleID roleID);
 
