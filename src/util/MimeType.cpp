@@ -33,7 +33,7 @@ namespace zormid::util {
 		if (name.ends_with(".html")) {
 			return "text/html";
 		}
-		else if (name.ends_with(".css")) {
+		if (name.ends_with(".css")) {
 			return "text/css";
 		}
 		if (name.ends_with(".js")) {

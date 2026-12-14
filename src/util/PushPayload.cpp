@@ -63,7 +63,7 @@ namespace zormid::util::push_payload {
 		keyInfo.insert(keyInfo.end(), asPublic.begin(), asPublic.end());
 		const std::vector<uint8_t> ikm = hkdf(auth, secret, keyInfo, 32);
 		std::vector<char> salt(16);
-		if (RAND_bytes(reinterpret_cast<unsigned char*>(salt.data()), salt.size()) != 1) {
+		if (RAND_bytes(reinterpret_cast<unsigned char*>(salt.data()), static_cast<int>(salt.size())) != 1) {
 			throw std::runtime_error("Error generating random salt");
 		}
 		const std::vector<uint8_t> cekInfo = {'C', 'o', 'n', 't', 'e', 'n', 't', '-', 'E', 'n', 'c', 'o', 'd', 'i', 'n' ,'g', ':', ' ', 'a', 'e', 's', '1', '2', '8', 'g', 'c', 'm', 0};
@@ -74,11 +74,11 @@ namespace zormid::util::push_payload {
 		payloadText.push_back(2);
 		EVP_CIPHER_CTX* cipherCtx = EVP_CIPHER_CTX_new();
 		EVP_EncryptInit_ex(cipherCtx, EVP_aes_128_gcm(), nullptr, nullptr, nullptr);
-		EVP_CIPHER_CTX_ctrl(cipherCtx, EVP_CTRL_GCM_SET_IVLEN, nonce.size(), nullptr);
+		EVP_CIPHER_CTX_ctrl(cipherCtx, EVP_CTRL_GCM_SET_IVLEN, static_cast<int>(nonce.size()), nullptr);
 		EVP_EncryptInit_ex(cipherCtx, nullptr, nullptr, cek.data(), nonce.data());
 		std::vector<uint8_t> cipherText(payloadText.size() + 16);
 		int length = 0;
-		EVP_EncryptUpdate(cipherCtx, cipherText.data(), &length, payloadText.data(), payloadText.size());
+		EVP_EncryptUpdate(cipherCtx, cipherText.data(), &length, payloadText.data(), static_cast<int>(payloadText.size()));
 		int cipherTextLength = length;
 		EVP_EncryptFinal_ex(cipherCtx, cipherText.data() + length, &cipherTextLength);
 		cipherTextLength += length;

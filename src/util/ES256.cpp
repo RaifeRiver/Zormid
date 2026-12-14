@@ -27,7 +27,7 @@ namespace zormid::util::es256 {
 
 	std::vector<uint8_t> sign(const void* input, const size_t size) {
 		EVP_MD_CTX* ctx = EVP_MD_CTX_new();
-		EVP_DigestSignInit(ctx, nullptr, EVP_sha256(), nullptr, pKey);;
+		EVP_DigestSignInit(ctx, nullptr, EVP_sha256(), nullptr, pKey);
 		size_t signSize = 0;
 		EVP_DigestSign(ctx, nullptr, &signSize, static_cast<const unsigned char*>(input), size);
 		const auto sign = new unsigned char[signSize];

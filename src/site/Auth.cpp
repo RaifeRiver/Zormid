@@ -169,7 +169,7 @@ namespace zormid::site {
 			response.statusMessage = "See Other";
 			response.headers["Location"] = "/app/";
 			std::string userAgent = "Unknown";
-			if (auto userAgentIt = request.headers.find("user-agent"); userAgentIt != request.headers.end()) {
+			if (const auto userAgentIt = request.headers.find("user-agent"); userAgentIt != request.headers.end()) {
 				userAgent = userAgentIt->second;
 			}
 			const user::Session& session = user->startSession(userAgent);

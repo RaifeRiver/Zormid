@@ -83,7 +83,7 @@ namespace zormid::chat {
 		}
 	}
 
-	void Channel::removeUserRole(const user::manager::UserID& userID, RoleID roleID) {
+	void Channel::removeUserRole(const user::manager::UserID& userID, const RoleID roleID) {
 		std::erase_if(std::ranges::find_if(mUsers, [&](const ChannelUser& channelUser) {
 			return channelUser.id == userID;
 		})->roles, [&](const RoleID& id) {
