@@ -94,6 +94,8 @@ namespace zormid::chat {
 
 		void deleteRole(const RoleID& roleID);
 
+		void reorderRoles(const std::vector<RoleID>& roles);
+
 		void save();
 
 		void deleteChannel();

@@ -1,5 +1,6 @@
 #include "Channel.h"
 
+#include <algorithm>
 #include <cstring>
 #include <filesystem>
 #include <iostream>
@@ -141,6 +142,15 @@ namespace zormid::chat {
 			});
 		}
 		writeUserFile();
+		writeRoleFile();
+	}
+
+	void Channel::reorderRoles(const std::vector<RoleID>& roles) {
+		std::ranges::sort(mRoles, [&](const Role& a, const Role& b) {
+			const uint32_t aIndex = std::ranges::find(roles, a.id) - roles.begin();
+			const uint32_t bIndex = std::ranges::find(roles, b.id) - roles.begin();
+			return aIndex < bIndex;
+		});
 		writeRoleFile();
 	}
 

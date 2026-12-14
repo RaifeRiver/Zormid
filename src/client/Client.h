@@ -105,6 +105,8 @@ namespace zormid::client {
 
 		void processDeleteRolePacket(net::http::PayloadReader& payload) const;
 
-		static void processDeleteChannelPacket(net::http::PayloadReader& payload) ;
+		static void processDeleteChannelPacket(net::http::PayloadReader& payload);
+
+		void processReorderChannelRolesPacket(net::http::PayloadReader& payload) const;
 	};
 }

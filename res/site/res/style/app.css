@@ -1369,6 +1369,12 @@ button {
     margin-bottom: 1vh;
 }
 
+#channel-settings-roles-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5vh;
+}
+
 @media (orientation: portrait) {
     #main-area {
         display: none;

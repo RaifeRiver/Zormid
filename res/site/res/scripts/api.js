@@ -577,3 +577,11 @@ export function deleteChannel(channelID) {
     packet.writeChannelIDString(channelID);
     websocket.send(packet.buffer);
 }
+
+export function reorderChannelRoles(channelID, roles) {
+    let packet = new packets.PacketWriter();
+    packet.writeUint32(0x1F);
+    packet.writeChannelIDString(channelID);
+    packet.writeArray(roles, packet.writeRoleIDString);
+    websocket.send(packet.buffer);
+}

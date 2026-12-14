@@ -145,6 +145,7 @@ let channelSettingsAppearanceName = document.getElementById("channel-settings-ap
 let channelSettingsUsersContainer = document.getElementById("channel-settings-users-container");
 let channelSettingsUsersConfirm = document.getElementById("channel-settings-users-confirm");
 let channelSettingsRolesContainer = document.getElementById("channel-settings-roles-container");
+let channelSettingsRolesNewRole = document.getElementById("channel-settings-roles-new-role");
 let channelSettingsRolesRoleTemplate = document.getElementById("channel-settings-roles-role-template");
 
 let editRoleMenu = document.getElementById("edit-role-menu");
@@ -187,6 +188,8 @@ let screenShareStream;
 let pendingReplyIndex;
 let recordingMessage;
 let editingRole;
+let draggingElement;
+let draggingStartY;
 
 let messageScrollObserver;
 
@@ -1004,48 +1007,6 @@ function documentClickHandler(event) {
         }
         containers[index].style.display = "flex";
     }
-
-    if (event.target.matches(".channel-settings-roles-role")) {
-        editRoleUsers.replaceChildren();
-        if (event.target.matches("#channel-settings-roles-new-role")) {
-            editingRole = undefined;
-            editRoleTitle.textContent = "Create Role";
-            editRoleDelete.style.display = "none";
-            for (let user of channels[currentChannelID].users) {
-                let userElement = addChannelFriendTemplate.content.cloneNode(true);
-                let manageButton = userElement.querySelector(".add-channel-friend-button");
-                manageButton.textContent = "Add";
-                manageButton.addEventListener("click", (e) => {
-                    e.target.parentElement.dataset.set = "true";
-                    e.target.textContent = e.target.textContent === "Add" ? "Remove" : "Add";
-                });
-                userElement.firstElementChild.dataset.userId = base64.encodeURL(user.id);
-                users.initElement(userElement.firstElementChild);
-                editRoleUsers.appendChild(userElement);
-            }
-            editRoleMenu.showModal();
-        }
-        else {
-            editingRole = base64.decodeURL(event.target.dataset.id);
-            editRoleTitle.textContent = "Edit Role";
-            editRoleDelete.style.display = "inline-block";
-            editRoleName.value = event.target.textContent;
-            editRoleColour.value = event.target.style.color;
-            for (let user of channels[currentChannelID].users) {
-                let userElement = addChannelFriendTemplate.content.cloneNode(true);
-                let manageButton = userElement.querySelector(".add-channel-friend-button");
-                manageButton.textContent = user.roles.includes(editingRole) ? "Remove" : "Add";
-                manageButton.addEventListener("click", (e) => {
-                    e.target.parentElement.dataset.set = "true";
-                    e.target.textContent = e.target.textContent === "Add" ? "Remove" : "Add";
-                });
-                userElement.firstElementChild.dataset.userId = base64.encodeURL(user.id);
-                users.initElement(userElement.firstElementChild);
-                editRoleUsers.appendChild(userElement);
-            }
-            editRoleMenu.showModal();
-        }
-    }
 }
 
 function searchEmojiList() {
@@ -1762,6 +1723,72 @@ function deleteChannel() {
     openConfirmDialog("Are you sure you want to delete a channel?", "This action cannot be undone.", () => api.deleteChannel(base64.decodeURL(channelContextMenu.dataset.id)));
 }
 
+function startDraggingRole(event) {
+    if (!event.target.matches(".channel-settings-roles-role")) {
+        return;
+    }
+    event.target.setPointerCapture(event.pointerId);
+    draggingElement = event.target;
+    draggingStartY = event.clientY;
+}
+
+function stopDraggingRole(event) {
+    if (!draggingElement) {
+        return;
+    }
+    if (Math.abs(event.clientY - draggingStartY) < 3) {
+        editRoleUsers.replaceChildren();
+        editingRole = base64.decodeURL(event.target.dataset.id);
+        editRoleTitle.textContent = "Edit Role";
+        editRoleDelete.style.display = "inline-block";
+        editRoleName.value = event.target.textContent;
+        editRoleColour.value = event.target.style.color;
+        for (let user of channels[currentChannelID].users) {
+            let userElement = addChannelFriendTemplate.content.cloneNode(true);
+            let manageButton = userElement.querySelector(".add-channel-friend-button");
+            manageButton.textContent = user.roles.includes(editingRole) ? "Remove" : "Add";
+            manageButton.addEventListener("click", (e) => {
+                e.target.parentElement.dataset.set = "true";
+                e.target.textContent = e.target.textContent === "Add" ? "Remove" : "Add";
+            });
+            userElement.firstElementChild.dataset.userId = base64.encodeURL(user.id);
+            users.initElement(userElement.firstElementChild);
+            editRoleUsers.appendChild(userElement);
+        }
+        editRoleMenu.showModal();
+        return;
+    }
+    draggingElement.releasePointerCapture(event.pointerId);
+    let moveDown = event.clientY - draggingStartY > 0;
+    let moved = false;
+    for (let child of channelSettingsRolesContainer.children) {
+        let childRect = child.getBoundingClientRect();
+        if (moveDown) {
+            if (event.clientY < childRect.top + childRect.height / 2) {
+                channelSettingsRolesContainer.insertBefore(draggingElement, child);
+                moved = true;
+                break;
+            }
+        }
+        else {
+            if (event.clientY < childRect.bottom - childRect.height / 2) {
+                channelSettingsRolesContainer.insertBefore(draggingElement, child);
+                moved = true;
+                break;
+            }
+        }
+    }
+    if (!moved && moveDown) {
+        channelSettingsRolesContainer.append(draggingElement);
+    }
+    draggingElement = undefined;
+    let roles = [];
+    for (let child of channelSettingsRolesContainer.children) {
+        roles.push(base64.decodeURL(child.dataset.id));
+    }
+    api.reorderChannelRoles(currentChannelID, roles);
+}
+
 messageInput.addEventListener("keydown", (event) => {
     if (event.shiftKey) {
         return;
@@ -1872,6 +1899,27 @@ dangerConfirmationClose.addEventListener("click", closeConfirmDialog);
 channelSettingsClose.addEventListener("click", closeChannelSettingsMenu);
 channelSettingsAppearanceName.addEventListener("change", renameChannel);
 channelSettingsUsersConfirm.addEventListener("click", changeChannelUsers);
+channelSettingsRolesNewRole.addEventListener("click", () => {
+    editingRole = undefined;
+    editRoleTitle.textContent = "Create Role";
+    editRoleDelete.style.display = "none";
+    editRoleUsers.replaceChildren();
+    for (let user of channels[currentChannelID].users) {
+        let userElement = addChannelFriendTemplate.content.cloneNode(true);
+        let manageButton = userElement.querySelector(".add-channel-friend-button");
+        manageButton.textContent = "Add";
+        manageButton.addEventListener("click", (e) => {
+            e.target.parentElement.dataset.set = "true";
+            e.target.textContent = e.target.textContent === "Add" ? "Remove" : "Add";
+        });
+        userElement.firstElementChild.dataset.userId = base64.encodeURL(user.id);
+        users.initElement(userElement.firstElementChild);
+        editRoleUsers.appendChild(userElement);
+    }
+    editRoleMenu.showModal();
+});
+channelSettingsRolesContainer.addEventListener("pointerdown", startDraggingRole);
+channelSettingsRolesContainer.addEventListener("pointerup", stopDraggingRole);
 
 editRoleClose.addEventListener("click", closeCreateRoleMenu);
 editRoleDelete.addEventListener("click", deleteRole);
